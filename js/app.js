@@ -210,6 +210,9 @@ function editMode() {
   $('#savecfg').onclick = () => UI.save('config.json', JSON.stringify(S.cfg, null, 2), 'application/json'); $('.x', f).onclick = () => f.remove();
 }
 
+/* ---------- ?fps: live frame rate, quality level and graphics card ---------- */
+function fpsMeter() { const n = document.createElement('div'); n.id = 'fps'; document.body.append(n); let c = 0, t0 = performance.now(); const go = t => { if (world?.alive) c++; else { c = 0; t0 = t; } if (t - t0 > 1000) { n.textContent = `${Math.round(c * 1000 / (t - t0))} fps, quality ${world.lo ? 'phone' : world.mid ? 'laptop' : 'high'}${world.step ? ' -' + world.step : ''}, ${world.W}×${world.H}, ${world.gpu.replace(/^ANGLE \((.*?), (.*?)(\(0x.*| Direct3D.*|, .*)$/, '$2').slice(0, 44)}`; c = 0; t0 = t; } requestAnimationFrame(go); }; requestAnimationFrame(go); }
+
 /* ---------- start ---------- */
 async function start3d() {
   if (q.get('3d') === '0') return; const { World, CAMS: K } = await import('./world.js'); if (!World.supported()) return; CAMS = K; try { await document.fonts.load('25px "DM Mono"'); } catch { }
@@ -229,6 +232,7 @@ const to2d = () => { S.dim = '2d'; document.documentElement.classList.remove('gl
     world.moved = true; world.render(); document.documentElement.classList.add('gl'); sync(); if (S.view === 'story') storyCam();
   } else to2d();
   window.__ready3d = !!world; window.__world = world; window.__S = S; window.__UI = UI; window.__C = C; body.classList.remove('booting'); counters(); gallery(); if (q.has('edit')) editMode();
+  if (world && (q.has('fps') || document.documentElement.hasAttribute('data-fps'))) fpsMeter();
   window.__done = performance.now();
 })();
 addEventListener('popstate', route); addEventListener('hashchange', () => { if (location.hash !== C.hash()) route(); });

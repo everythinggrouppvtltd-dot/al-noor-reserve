@@ -1,6 +1,6 @@
 /* The 3D community: camera, render passes, picking, stills. Geometry comes from build.js, which reads plots.json. */
 import { S, matches, footprint, local, reduced } from './core.js';
-import { M, V, lin, program, geom, batch, Floats, target } from './gl.js';
+import { M, V, lin, define, program, geom, batch, Floats, target } from './gl.js';
 import * as G from './build.js';
 import * as MD from './models.js';
 import * as TX from './textures.js';
@@ -29,6 +29,9 @@ export class World {
     this.canvas = canvas; this.lo = phone; const gl = this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('WebGL2 not available'); gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear');
     this.q = phone ? { ground: 2048, field: 1024, mat: 256, step: 4, shadow: 2048, msaa: 2, refl: false, ao: false, near: false, dens: .75, lod: .7, plant: 45, dpr: 1.25 } : { ground: 4096, field: 2048, mat: 512, step: 2.5, shadow: 4096, msaa: 4, refl: true, ao: true, near: true, dens: 1, lod: 1, plant: 105, dpr: 1.5 };
+    // integrated graphics get a middle level: same scene, cheaper filtering and fewer pixels. ?q=high or ?q=mid overrides
+    const inf = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(gl.getParameter(inf ? inf.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), want = new URLSearchParams(location.search).get('q'); this.gpu = gpu;
+    this.mid = !phone && (want ? want === 'mid' : /intel|iris|uhd|vega|radeon(\(tm\))? graphics|adreno|mali|swiftshader/i.test(gpu) && !/\barc\b/i.test(gpu)); if (this.mid) Object.assign(this.q, { shadow: 2048, msaa: 2, dpr: 1.1, plant: 60, lod: .8, field: 1536, reflDiv: 3 }); define(`#define NAO ${this.mid ? 7 : 11}\n` + (phone || this.mid ? '#define LITE\n' : ''));
     const mx = gl.getParameter(gl.MAX_TEXTURE_SIZE); this.q.ground = Math.min(this.q.ground, mx); this.q.shadow = Math.min(this.q.shadow, mx); this.q.msaa = Math.min(this.q.msaa, gl.getParameter(gl.MAX_SAMPLES));
     this.cam = { ...CAMS.arrive[0], fov: 36 }; this.to = null; this.shift = [0, 0]; this.shiftTo = [0, 0]; this.mix = 0; this.mixTo = 0; this.L = this.light('dusk'); this.time = 0; this.dirtyShadow = true; this.dirtyRefl = true; this.hov = null; this.ghostN = 0; this.frames = []; this.listeners = []; this.alive = false;
     this.programs(); this.scene(); this.resize();
@@ -39,11 +42,11 @@ export class World {
     const gl = this.gl, P = (v, f) => program(gl, v, f); this.P = { solid: P(SH.solidVS, SH.solidFS), leaf: P(SH.solidVS, SH.leafFS), pane: P(SH.solidVS, SH.paneFS), decal: P(SH.solidVS, SH.decalFS), depth: P(SH.depthVS, SH.depthFS), depthLeaf: P(SH.depthVS, SH.depthLeafFS), ground: P(SH.groundVS, SH.groundFS), water: P(SH.groundVS, SH.waterFS), sky: P(SH.FULL, SH.skyFS), plot: P(SH.plotVS, SH.plotFS), ghost: P(SH.solidVS, SH.ghostFS), glow: P(SH.glowVS, SH.glowFS), down: P(SH.FULL, SH.downFS), up: P(SH.FULL, SH.upFS), ao: P(SH.FULL, SH.aoFS), blur: P(SH.FULL, SH.blurFS), post: P(SH.FULL, SH.postFS) };
     this.empty = gl.createVertexArray();
   }
-  tex(src, { fmt, mips = true, repeat = false } = {}) {
+  tex(src, { fmt, mips = true, repeat = false, leaf = false } = {}) {
     const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!src.premul); if (src.o) gl.texImage2D(gl.TEXTURE_2D, 0, src.f || gl.R8, src.w, src.h, 0, src.f ? gl.RGBA : gl.RED, gl.UNSIGNED_BYTE, src.o); else gl.texImage2D(gl.TEXTURE_2D, 0, fmt || gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); if (mips) gl.generateMipmap(gl.TEXTURE_2D); const w = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a && mips) gl.texParameterf(gl.TEXTURE_2D, a.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(this.lo ? 4 : 8, gl.getParameter(a.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); return t;
+    const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a && mips) gl.texParameterf(gl.TEXTURE_2D, a.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(leaf ? 1 : this.lo || this.mid ? 2 : 8, gl.getParameter(a.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); return t;
   }
   scene() {
     const gl = this.gl, q = this.q, T = G.terrain(q.step); this.ground = this.indexed(T.v, T.i); this.sea = this.indexed(new Float32Array([-9000, -.7, -9000, 9000, -.7, -9000, 9000, -.7, 320, -9000, -.7, 320]), new Uint32Array([0, 2, 1, 0, 3, 2]));
@@ -58,7 +61,7 @@ export class World {
     this.towers = set(); for (const [k, v] of pop.towers) this.towers.f[k].add(v); this.flush(this.towers);
     const flat = []; for (const [a, b] of [[-.5, -.5], [.5, .5], [.5, -.5], [-.5, -.5], [-.5, .5], [.5, .5]]) flat.push(a, 0, b, 0, 1, 0, 1, 1, 1, -9, 0); this.geoFlat = geom(gl, flat); this.decals = batch(gl, this.geoFlat, pop.decals); this.blobs = batch(gl, this.geoFlat); this.ghost = batch(gl, this.geo.box, []);
     this.actors();
-    this.tMat = TX.materials(gl, q.mat, this.lo ? 4 : 8); this.tLeaf = this.tex(Object.assign(TX.leafSheet(), { premul: 1 })); this.tField = TX.roadField(gl, S.site.roads, G.B, q.field); this.tCont = this.tex(G.paintContact(pop.shade), { mips: false });
+    this.tMat = TX.materials(gl, q.mat, this.lo ? 2 : this.mid ? 3 : 8); this.tLeaf = this.tex(Object.assign(TX.leafSheet(), { premul: 1 }), { leaf: true }); this.tField = TX.roadField(gl, S.site.roads, G.B, q.field); this.tCont = this.tex(G.paintContact(pop.shade), { mips: false });
     this.tMask = this.tex(G.paintMask(q.ground)); this.tAux = this.tex(G.paintAux(pop.lamps, q.ground / 4)); this.tSdf = this.tex(G.sdfData(this.lo ? 384 : 700), { mips: false });
     // tiling ripples
     const n = 256, H = new Float32Array(n * n), waves = []; let s = 3; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { const k = 1 + Math.floor(r() * r() * 15), a = r() * 6.283; waves.push([Math.round(k * Math.cos(a)), Math.round(k * Math.sin(a)), r() * 6.283, 1 / (k + 1)]); }
@@ -118,7 +121,7 @@ export class World {
   resize(w, h, dpr) {
     const r = this.canvas.getBoundingClientRect(), gl = this.gl; dpr = dpr || Math.min(devicePixelRatio || 1, this.q.dpr); this.W = Math.max(2, Math.round((w || r.width || innerWidth) * (w ? 1 : dpr))); this.H = Math.max(2, Math.round((h || r.height || innerHeight) * (h ? 1 : dpr))); this.canvas.width = this.W; this.canvas.height = this.H;
     this.T && [this.T.ms, this.T.main, this.T.refl, this.T.ao, this.T.ao2, ...this.T.bl].forEach(t => t && t.free()); const bl = []; let bw = this.W, bh = this.H; for (let i = 0; i < (this.lo ? 4 : 5); i++) { bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1); bl.push(target(gl, bw, bh)); }
-    const ms = this.q.msaa > 1 ? target(gl, this.W, this.H, { samples: this.q.msaa, depth: true }) : null; this.T = { ms: ms?.ok ? ms : null, main: target(gl, this.W, this.H, { depth: !this.q.ao && !ms?.ok, depthTex: this.q.ao }), ao: this.q.ao ? target(gl, this.W >> 1, this.H >> 1, { fmt: gl.RGBA8 }) : null, ao2: this.q.ao ? target(gl, this.W >> 1, this.H >> 1, { fmt: gl.RGBA8 }) : null, refl: this.q.refl ? target(gl, this.W >> 1, this.H >> 1, { depth: true }) : null, bl }; this.dirtyRefl = true;
+    const ms = this.q.msaa > 1 ? target(gl, this.W, this.H, { samples: this.q.msaa, depth: true }) : null; this.T = { ms: ms?.ok ? ms : null, main: target(gl, this.W, this.H, { depth: !this.q.ao && !ms?.ok, depthTex: this.q.ao }), ao: this.q.ao ? target(gl, this.W >> 1, this.H >> 1, { fmt: gl.RGBA8 }) : null, ao2: this.q.ao ? target(gl, this.W >> 1, this.H >> 1, { fmt: gl.RGBA8 }) : null, refl: this.q.refl ? target(gl, Math.round(this.W / (this.q.reflDiv || 2)), Math.round(this.H / (this.q.reflDiv || 2)), { depth: true }) : null, bl }; this.dirtyRefl = true;
   }
 
   /* ---------- camera ---------- */
@@ -173,7 +176,7 @@ export class World {
     const u = { uSun: L.sun, uSunC: L.sunC, uZen: L.zen, uHor: L.hor, uAmb: L.amb, uGnd: L.gnd, uNight: L.night, uFog: L.fog, uTime: this.time, uSway: this.time, uSh: 0, uSh2: 1, uShM: this.shM, uShM2: this.shM2 || this.shM, uNear: this.useNear ? 1 : 0, uShPx: 1 / this.q.shadow, uClip: 0, uMat: 2, uLeaf: 3, uAtlas: 4, uA2C: 0, uFocus: Math.max(0, (this.mix - .3) / .7) * (1 - L.night * .5), uB: [G.B.x, G.B.y, G.B.w, G.B.h], uRows: this.lo ? 4 : G.TOWN.rows, uTown: [G.TOWN.x, G.TOWN.z, G.TOWN.z0, G.TOWN.half] };
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.depthMask(true); let tri = 0;
     const sky = (vp, e) => { gl.depthMask(false); P.sky.set({ ...u, uInv: M.inv(vp), uEye: e }); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true); };
-    const useR = !!T.refl; if (useR && (this.dirtyRefl || (this.rf = (this.rf || 0) + 1) % 4 === 0)) { // mirrored in the water plane y = -0.7
+    const useR = !!T.refl; if (useR && (this.dirtyRefl || (this.rf = (this.rf || 0) + 1) % (this.mid ? 6 : 3) === 0)) { // mirrored in the water plane y = -0.7
       const mir = new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, -1.4, 0, 1]), vp = M.mul(m.vp, mir), e = [m.e[0], -1.4 - m.e[1], m.e[2]], ur = { ...u, uVP: vp, uEye: e, uClip: 1, uNear: 0 }; T.refl.bind(); gl.clear(gl.DEPTH_BUFFER_BIT); sky(vp, e); P.solid.set(ur); this.draw(this.fixed_, K.solid); this.draw(this.towers, K.solid); this.draw(this.dyn, ['yacht']); P.leaf.set(ur); this.draw(this.fixed_, K.leaf); } this.dirtyRefl = false;
     bind(11, useR ? T.refl.tex : this.tNrm); const main = T.ms || T.main; main.bind(); gl.clear(gl.DEPTH_BUFFER_BIT); u.uEye = m.e; u.uVP = m.vp;
     P.solid.set(u); tri += this.draw(this.main, K.solid) + this.draw(this.dyn, K.solid) + this.draw(this.towers, K.solid);
@@ -196,7 +199,7 @@ export class World {
   stop() { this.alive = false; cancelAnimationFrame(this.raf); }
   /* keep it smooth: step quality down if frames are slow, and hand over to 2D if that is not enough */
   watch(ms) {
-    if (this.fixed || document.hidden || ms > 1500) return; const f = this.frames; f.push(ms); if (f.length < 45) return; const med = [...f].sort((a, b) => a - b)[22]; this.frames = []; this.ms = med; if (med < 24) return;
+    if (this.fixed || document.hidden || ms > 1500) return; const f = this.frames; f.push(ms); if (f.length < 45) return; const med = [...f].sort((a, b) => a - b)[22]; this.frames = []; this.ms = med; if (med < 21) return;
     this.step = (this.step || 0) + 1; if (this.step === 1) this.q.dpr = Math.min(1, this.q.dpr); else if (this.step === 2) { this.q.ao = false; this.q.plant = 60; } else if (this.step === 3) { this.q.refl = false; this.q.near = false; this.q.lod *= .6; } else if (this.step === 4) { this.q.msaa = 0; this.q.dpr = .75; this.q.plant = 30; } else { if (med > 70) this.slow?.(); this.fixed = true; return; } this.resize();
   }
 

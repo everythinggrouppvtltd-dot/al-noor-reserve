@@ -22,10 +22,11 @@ export const V = {
 };
 export const lin = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(v => (v / 255) ** 2.2); };
 
+let DEF = ''; export const define = s => { DEF = s; };
 export function program(gl, vs, fs, attrs = {}) {
   const p = gl.createProgram();
   for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
-    const s = gl.createShader(type); gl.shaderSource(s, '#version 300 es\nprecision highp float;precision highp sampler2DShadow;precision highp sampler2DArray;\n' + src); gl.compileShader(s);
+    const s = gl.createShader(type); gl.shaderSource(s, '#version 300 es\nprecision highp float;precision highp sampler2DShadow;precision highp sampler2DArray;\n' + DEF + src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s) + src.split('\n').map((l, i) => `${i + 3}: ${l}`).join('\n').slice(0, 400));
     gl.attachShader(p, s);
   }

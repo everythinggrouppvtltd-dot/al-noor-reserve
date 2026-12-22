@@ -217,6 +217,7 @@ dialog[open]{animation:fade .5s var(--ease)}@keyframes fade{from{opacity:0}}
 .ps .dr{background:#fff;border-color:#d8cfba}.ps .dr text{fill:#1a1712}
 #toast{position:fixed;z-index:80;inset-block-end:90px;left:50%;transform:translate(-50%,12px);background:var(--sand);color:#14100a;padding:11px 20px;opacity:0;transition:.4s var(--ease);pointer-events:none;max-width:calc(100vw - 32px)}#toast.on{opacity:1;transform:translate(-50%,0)}
 #edit{position:fixed;z-index:50;inset-block-end:16px;left:50%;transform:translateX(-50%);background:#100e0a;border:1px solid var(--gold);padding:14px;display:grid;grid-template-columns:200px 80px 100px auto auto;gap:10px;align-items:end;max-width:calc(100vw - 24px)}
+#fps{position:fixed;z-index:70;inset-block-end:8px;left:50%;transform:translateX(-50%);background:#000;color:#9fe3c8;font:13px var(--mono);padding:5px 10px;pointer-events:none;white-space:nowrap}
 .nojs{position:fixed;inset:0;z-index:99;background:#080706;display:grid;place-items:center;padding:30px}
 
 @media (max-width:1180px){#nav [data-go=story]{display:none}#maptools{max-width:calc(100% - 340px)}}

@@ -4,7 +4,7 @@
    node scripts/render-images.js http://localhost:8080/ */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 (async () => {
-  const url = (process.argv[2] || 'http://localhost:8080/') + '?3d=1&fixed', out = path.join(__dirname, '..', 'assets');
+  const url = (process.argv[2] || 'http://localhost:8080/') + '?3d=1&fixed&q=high', out = path.join(__dirname, '..', 'assets');
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   await p.goto(url); await p.waitForFunction('window.__done', null, { timeout: 180000 }); await p.evaluate(() => { __world.stop(); __world.start = () => { }; });
   const save = (n, u) => { const d = Buffer.from(u.split(',')[1], 'base64'); fs.writeFileSync(path.join(out, n), d); console.log(n, Math.round(d.length / 1024) + ' KB'); };

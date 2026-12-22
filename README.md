@@ -56,16 +56,23 @@ Link previews work best with a full address. In `index.html`, change `assets/og.
 
 ## How the 3D world is made
 
-There are no 3D model files. When the page opens, `js/build.js` reads `plots.json` and makes:
+There are no 3D model files, photos or downloads. When the page opens it reads `plots.json` and makes everything in code:
 
-- the terrain and shoreline, from the distance to the water shapes
-- the ground picture (roads, sand, lawns, plot surfaces), painted once on a canvas
-- a building per plot from its footprint, storeys and condition: finished, a concrete frame, earthworks or empty
-- palms, trees, lamps, boats, the quiet town behind and an invented skyline
+- `js/build.js`: terrain, ground surfaces, planting, landmarks, the town across the highway, the invented skyline, and the routes for people, cars and boats
+- `js/buildings.js`: 6 villa, 4 townhouse and 3 marina designs, building sites and nearly finished homes. Every building stays inside its plot's footprint and storeys
+- `js/models.js`: palms, trees, shrubs, cars, yachts, people and furniture
+- `js/textures.js`: stone, timber, plaster, paving, asphalt, sand, grass and leaf textures
+- `js/shaders.js`, `js/world.js`, `js/gl.js`: a small WebGL2 renderer written for this project. **Three.js, GSAP and Lenis are not used**, so there is no `js/vendor/` folder
 
-`js/world.js` draws it with `js/gl.js`, a small WebGL2 layer written for this project. **Three.js, GSAP and Lenis are not used**, so there is no `js/vendor/` folder. The 2D plan, drawings, list and sheets read the same data.
+What a plot shows depends on its `condition`: *Ready* is a finished home with a garden; *Under construction* is a concrete frame, or for some plots a nearly finished home behind scaffolding; *Infrastructure in progress* is earthworks; *Vacant & serviced* is a pegged plot with a sign.
 
-If frames are slow the scene lowers its resolution, then reflections, then edge smoothing, and finally moves to the 2D plan. Without WebGL2 the 2D plan is used from the start. `?3d=0` forces 2D and `?3d=1` forces 3D.
+**Speed.** Near things are drawn in full detail and far things simply. Phones and laptops with built-in graphics start at a lighter level. If frames are still slow, the page lowers resolution, shading, reflections and edge smoothing in steps, then moves to the 2D plan. Without WebGL2 the 2D plan is used from the start.
+
+| Address | What it does |
+| --- | --- |
+| `?3d=0`, `?3d=1` | force 2D or 3D |
+| `?q=high`, `?q=mid` | force a quality level |
+| `?fps` | show the frame rate |
 
 ## Files
 
@@ -76,7 +83,7 @@ js/core.js          state, filters, links, money, payment plans
 js/ui.js            filters, list, plot panel, dialogs, printable sheets
 js/app.js           loading, views, map gestures, story camera, ?edit
 js/plan2d.js        2D plan          js/draw.js   small drawings
-js/world.js         3D renderer      js/build.js  3D geometry
+js/world.js         3D renderer      js/build.js, buildings.js, models.js, textures.js, shaders.js, gl.js   the 3D world
 data/               config.json, plots.json, statuses.csv
 scripts/            make-plots, import-csv, render-images, check
 assets/             fonts (open licences alongside), pictures
