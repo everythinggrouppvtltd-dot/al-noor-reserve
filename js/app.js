@@ -172,7 +172,7 @@ function movePins() {
 /* ---------- story: scroll moves one camera ---------- */
 function storyCam() {
   if (!world || S.view !== 'story') return; const Y = scrollY + innerHeight * .5, secs = $$('#story [data-cam]'); let i = secs.findIndex(s => s.offsetTop + s.offsetHeight > Y); if (i < 0) i = secs.length - 1;
-  const s = secs[i], k = Math.max(0, Math.min(1, (Y - s.offsetTop) / s.offsetHeight)), [a, b] = CAMS[s.dataset.cam], first = i === 0 ? Math.max(0, (k - innerHeight * .5 / s.offsetHeight) / (1 - innerHeight * .5 / s.offsetHeight)) : k;
+  const s = secs[i], k = Math.max(0, Math.min(1, (Y - s.offsetTop) / s.offsetHeight)), [a, b] = CAMS[s.dataset.cam === 'arrive' && isPhone() ? 'arriveTall' : s.dataset.cam], first = i === 0 ? Math.max(0, (k - innerHeight * .5 / s.offsetHeight) / (1 - innerHeight * .5 / s.offsetHeight)) : k;
   const e = reduced() ? 0 : first, m = (x, y) => x + (y - x) * e; let f = { t: a.t.map((v, j) => m(v, b.t[j])), d: m(a.d, b.d), yaw: m(a.yaw, b.yaw), p: m(a.p, b.p) };
   if (!reduced() && k > .82 && i < secs.length - 1) { const n = CAMS[secs[i + 1].dataset.cam][0], u = (k - .82) / .18, w = u * u * (3 - 2 * u) * .5; f = blend(f, n, w); } if (!reduced() && k < .18 && i > 0) { const n = CAMS[secs[i - 1].dataset.cam][1], u = 1 - k / .18, w = u * u * (3 - 2 * u) * .5; f = blend(f, n, w); }
   world.follow = f; const li = { connect: 'dusk', invest: 'night', amenities: 'dusk' }[s.dataset.cam] || 'dusk'; if (S.light !== li) { S.light = li; world.setLight(li); }
