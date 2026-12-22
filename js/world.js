@@ -59,7 +59,7 @@ export class World {
     for (const k in this.geo) this.geo[k] = geom(gl, this.geo[k]); const LEAFY = /^(bush|flower|ixora|areca|agave|tuft|palm|tree|blades|bill|trees|dunes)/, all = Object.keys(this.geo); this.kinds = { solid: all.filter(k => !LEAFY.test(k) && k !== 'pane'), leaf: all.filter(k => LEAFY.test(k)), all };
     for (const k in pop.plants) pop.plants[k] = new Float32Array(pop.plants[k]); this.groups = [...pop.groups, ...pop.town]; for (const g of this.groups) for (const l of ['H', 'L']) for (const k in g[l]) g[l][k] = new Float32Array(g[l][k]);
     const set = () => { const b = {}, f = {}; for (const k of all) { b[k] = batch(gl, this.geo[k]); f[k] = new Floats(256); } return { b, f }; }; this.main = set(); this.near = set(); this.fixed_ = set(); this.dyn = set();
-    { const f = this.fixed_.f; for (const g of pop.groups) for (const k in g.L) f[k].add(g.L[k]); for (const k in pop.plants) f[k + '0'].add(pop.plants[k]); this.flush(this.fixed_); }
+    this.fix();
     this.towers = set(); for (const [k, v] of pop.towers) this.towers.f[k].add(v); this.horizon(); this.flush(this.towers);
     const flat = []; for (const [a, b] of [[-.5, -.5], [.5, .5], [.5, -.5], [-.5, -.5], [-.5, .5], [.5, .5]]) flat.push(a, 0, b, 0, 1, 0, 1, 1, 1, -9, 0); this.geoFlat = geom(gl, flat); this.decals = batch(gl, this.geoFlat, pop.decals); this.blobs = batch(gl, this.geoFlat); this.ghost = batch(gl, this.geo.box, []);
     this.actors();
@@ -87,12 +87,23 @@ export class World {
   horizon() { const f = this.towers.f, T = G.TOWN, zb = T.z0 + (this.lo ? 4 : T.rows) * T.z + 26; for (let i = 0; i < 17; i++) { const a = -.30 + i / 16 * 3.74, x = Math.cos(a) * 4300, z = Math.sin(a) * 4300 + 100; if (z < -700 && x > 0) continue; f.dunes.add([x, -4, z, (i % 2 ? -1 : 1) * 1080, 78, 1, a - 1.5708, 1, 1, 1, 27]); } for (let x = -1200, i = 0; x < 1200; x += 96, i++) f.trees.add([x + 48, -.4, zb + (i % 3) * 5, (i % 2 ? -1 : 1) * 100, 12 + (i * 7 % 5), 1, 0, 1, 1, 1, 27]); }
   indexed(v, i) { const gl = this.gl, vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, i, gl.STATIC_DRAW); gl.bindVertexArray(null); return { draw() { gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, i.length, gl.UNSIGNED_INT, 0); } }; }
 
+  /* the simplified scene used by the big shadow map and the water mirror */
+  fix() { const f = this.fixed_.f, pop = this.pop; for (const k in f) f[k].clear(); for (const g of this.groups) if (!g.off && !pop.town.includes(g)) for (const k in g.L) f[k].add(g.L[k]); for (const k in pop.plants) f[k + '0'].add(pop.plants[k]); this.flush(this.fixed_); this.dirtyShadow = this.dirtyRefl = true; this.nearKey = ''; }
+  /* show (or remove, with null) an example home on an empty plot, or a route on the ground */
+  setDesign(p, o) {
+    const old = this.dsg; if (old) { this.groups.splice(this.groups.indexOf(old.g), 1); for (const g of this.groups) if (g.plot === old.id) g.off = false; this.heights.set(old.id, 0); } this.dsg = null;
+    if (p && o) { const d = this.pop.design(p, o); d.id = p.id; this.groups.push(d.g); for (const g of this.groups) if (g.plot === p.id) g.off = true; this.heights.set(p.id, d.top); this.dsg = d; this.setGhost(null); } this.fix();
+  }
+  setRoute(pts, wide = 1.7) {
+    if (this.rt) { this.groups.splice(this.groups.indexOf(this.rt), 1); this.rt = null; } if (!pts) { this.dirtyRefl = true; return; } const v = [], c = lin(S.cfg.brand.accent).map(x => x * 3.4); let s = 0; for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [x, y] = pts[i], l = Math.hypot(x - a, y - b), n = Math.max(1, Math.round(l / (wide * 1.5))), h = Math.atan2(y - b, x - a); for (let k = 0; k < n; k++, s++) if (s % 2 === 0) { const t = (k + .5) / n; v.push(a + (x - a) * t, wide > 2 ? wide * .35 : .08, b + (y - b) * t, l / n + .5, .05 + wide * .1, wide, h, ...c, 39); } }
+    const a = new Float32Array(v); this.rt = { c: [0, 0, 0], r: 900, far: 1e9, H: { box: a }, L: { box: a } }; this.groups.push(this.rt); this.dirtyRefl = true;
+  }
   flush(set) { for (const k in set.f) set.b[k].set(set.f[k].a, set.f[k].n); }
   /* what the camera can see, near things in full detail and far things simplified */
   cull(set, e, vp, box) {
     const f = set.f, q = this.q; for (const k in f) f[k].clear(); const pl = []; for (const [i, s] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]) { const p = [0, 1, 2, 3].map(c => vp[c * 4 + 3] + s * vp[c * 4 + i]), l = Math.hypot(p[0], p[1], p[2]); pl.push(p.map(v => v / l)); }
     const seen = (x, y, z, r) => { for (const p of pl) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r) return false; return true; };
-    for (const g of this.groups) { const c = g.c; if (!seen(c[0], c[1], c[2], g.r + 6)) continue; const d = Math.hypot(c[0] - e[0], c[1] - e[1], c[2] - e[2]) - g.r, src = box || d < g.far * q.lod ? g.H : g.L; for (const k in src) f[k].add(src[k]); }
+    for (const g of this.groups) { if (g.off) continue; const c = g.c; if (!seen(c[0], c[1], c[2], g.r + 6)) continue; const d = Math.hypot(c[0] - e[0], c[1] - e[1], c[2] - e[2]) - g.r, src = box || d < g.far * q.lod ? g.H : g.L; for (const k in src) f[k].add(src[k]); }
     const P = this.pop.plants, n2 = q.plant ** 2; for (const k in P) { const a = P[k], hi = f[k + '1'], lo = f[k + '0']; for (let i = 0; i < a.length; i += 11) { const x = a[i], y = a[i + 1], z = a[i + 2], h = a[i + 4]; if (!seen(x, y + h * .7, z, h * .75)) continue; const d = (x - e[0]) ** 2 + (y + h * .5 - e[1]) ** 2 + (z - e[2]) ** 2; (box ? lo : d < n2 ? hi : lo).add(a.subarray(i, i + 11)); } }
     this.flush(set);
   }
@@ -129,7 +140,7 @@ export class World {
     const gl = this.gl; gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.pBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(o), gl.DYNAMIC_DRAW);
   }
   setGhost(p, n) {
-    const o = []; if (p && p.condition !== 'Ready') { const f = footprint(p), H = p.district === 'MC' ? 4 : 3.6, c = lin(S.cfg.brand.accent); const [x, z] = local(p, 0, f.y); for (let i = 0; i < (n || p.storeys); i++) o.push(x, .2 + i * H, z, f.w - i * .02, H - .12, f.d - i * .02, p.geo.rot * D, ...c, 0); } this.ghost.set(new Float32Array(o)); this.ghostN = o.length;
+    const o = []; if (p && p.condition !== 'Ready' && this.dsg?.id !== p.id) { const f = footprint(p), H = p.district === 'MC' ? 4 : 3.6, c = lin(S.cfg.brand.accent); const [x, z] = local(p, 0, f.y); for (let i = 0; i < (n || p.storeys); i++) o.push(x, .2 + i * H, z, f.w - i * .02, H - .12, f.d - i * .02, p.geo.rot * D, ...c, 0); } this.ghost.set(new Float32Array(o)); this.ghostN = o.length;
   }
   resize(w, h, dpr) {
     const r = this.canvas.getBoundingClientRect(), gl = this.gl; dpr = dpr || Math.min(devicePixelRatio || 1, this.q.dpr); this.W = Math.max(2, Math.round((w || r.width || innerWidth) * (w ? 1 : dpr))); this.H = Math.max(2, Math.round((h || r.height || innerHeight) * (h ? 1 : dpr))); this.canvas.width = this.W; this.canvas.height = this.H;
@@ -160,9 +171,15 @@ export class World {
   project(x, y, z, vp = this.vp) { if (!vp) return null; const q = M.point(vp, x, y, z), r = this.box || (this.box = this.canvas.getBoundingClientRect()); return q[3] <= 0 ? null : [(q[0] * .5 + .5) * r.width, (.5 - q[1] * .5) * r.height, q[3]]; }
 
   setLight(n, now) { const b = this.light(n); if (now || reduced()) { this.L = b; this.tw = null; this.dirtyShadow = this.dirtyRefl = true; } else this.tw = { a: this.L, b, t0: performance.now(), ms: 1800 }; }
+  /* sunrise to night on one scale: the sun moves, and the colours follow its height */
+  setTime(h) {
+    const f = (h - 6.4) / 11.7, el = Math.sin(Math.PI * Math.max(-.25, Math.min(1.25, f))) * 48, az = 95 + 170 * f, mix = (a, b, k) => { const o = {}; for (const i in a) if (i !== 'name' && i !== 'sun') o[i] = Array.isArray(a[i]) ? a[i].map((v, j) => v + (b[i][j] - v) * k) : a[i] + (b[i] - a[i]) * k; return o; }, D0 = this.light('day'), D1 = this.light('dusk'), N = this.light('night'), c = (a, b) => Math.max(0, Math.min(1, (el - a) / (b - a)));
+    const o = el > 12 ? mix(D1, D0, c(12, 30)) : el > 2 ? mix(D1, D1, 0) : mix(N, D1, c(-9, 2)); if (el > -1) { o.sun = dir(az, Math.max(4, el)); o.sunC = o.sunC.map(v => v * Math.max(.05, Math.min(1, (el + 1) / 6))); } else { o.sun = N.sun; o.sunC = [...N.sunC]; } o.name = 'time'; this.L = o; this.tw = null; this.dirtyShadow = this.dirtyRefl = true;
+  }
   tick(now) {
     const dt = Math.min(.1, (now - (this.last || now)) / 1000); this.last = now; if (!reduced()) this.time += dt; let move = false;
-    if (this.to) { const { from, to, t0, ms } = this.to, q = Math.min(1, (now - t0) / ms), e = q < .5 ? 4 * q ** 3 : 1 - (-2 * q + 2) ** 3 / 2, L = (a, b) => a + (b - a) * e; this.cam = { ...to, t: from.t.map((v, i) => L(v, to.t[i])), d: Math.exp(L(Math.log(from.d), Math.log(to.d))), yaw: L(from.yaw, to.yaw), p: L(from.p, to.p) }; move = true; if (q >= 1) { this.cam = { ...to }; this.to = null; } }
+    if (this.drive) { if (this.drive(dt)) move = true; }
+    else if (this.to) { const { from, to, t0, ms } = this.to, q = Math.min(1, (now - t0) / ms), e = q < .5 ? 4 * q ** 3 : 1 - (-2 * q + 2) ** 3 / 2, L = (a, b) => a + (b - a) * e; this.cam = { ...to, t: from.t.map((v, i) => L(v, to.t[i])), d: Math.exp(L(Math.log(from.d), Math.log(to.d))), yaw: L(from.yaw, to.yaw), p: L(from.p, to.p), fov: L(from.fov || 36, to.fov || 36) }; move = true; if (q >= 1) { this.cam = { ...to }; this.to = null; } }
     else if (this.follow) { const k = reduced() ? 1 : 1 - Math.exp(-dt * 3.2), f = this.norm(this.follow), c = this.cam, n = { ...f, t: c.t.map((v, i) => v + (f.t[i] - v) * k), d: c.d + (f.d - c.d) * k, yaw: c.yaw + (f.yaw - c.yaw) * k, p: c.p + (f.p - c.p) * k }; if (Math.abs(n.d - c.d) + Math.abs(n.yaw - c.yaw) * 100 + Math.abs(n.t[0] - c.t[0]) + Math.abs(n.p - c.p) * 100 > .002) move = true; this.cam = n; }
     else if (this.auto) { this.cam.yaw += dt * this.auto; move = true; }
     const ks = reduced() ? 1 : 1 - Math.exp(-dt * 4); for (const i of [0, 1]) { const d = this.shiftTo[i] - this.shift[i]; if (Math.abs(d) > .0005) { this.shift[i] += d * ks; move = true; } } this.mix += (this.mixTo - this.mix) * ks; this.wide += ((S.sel ? 0 : 1) - this.wide) * ks;

@@ -144,9 +144,28 @@
     <div class="seg" id="dim" role="group" aria-label="Map type" data-aria><button data-v="3d">3D</button><button data-v="2d">2D</button></div>
     <div class="seg" id="light" role="group" aria-label="Light" data-aria><button data-v="day" data-t>Day</button><button data-v="dusk" data-t>Dusk</button><button data-v="night" data-t>Night</button></div>
     <button class="ico" id="lightc" aria-label="Change the light" data-aria></button>
-    <button class="ico" id="tour" aria-pressed="false" data-t>Tour</button>
-    <button class="ico" id="sound" aria-pressed="false" data-t>Sound</button>
+    <button class="ico" id="explore" aria-expanded="false" aria-controls="xmenu" data-t hidden>Explore</button>
   </div>
+  <div id="xmenu" role="group" aria-label="Explore" data-aria hidden>
+    <div id="xplot"></div>
+    <div id="xall">
+      <button data-x="walk"><span data-t>Walk around</span><small data-t>Look around at street level</small></button>
+      <button data-x="tour" id="tour" aria-pressed="false"><span data-t>Guided tour</span><small data-t>Five stops, about a minute</small></button>
+      <button data-x="orbit"><span data-t>Circle slowly</span><small data-t>See it from every side</small></button>
+      <button data-x="time"><span data-t>Time of day</span><small data-t>Move the sun from sunrise to night</small></button>
+      <button data-x="measure"><span data-t>Measure</span><small data-t>Any distance, in metres and feet</small></button>
+      <button data-x="save"><span data-t>Save picture</span><small data-t>Keep what you see now</small></button>
+      <button id="sound" aria-pressed="false"><span data-t>Sea sound</span><small data-t>Soft waves</small></button>
+    </div>
+  </div>
+  <div id="xhit" tabindex="0" role="application" aria-label="Walking view. Arrow up and down walk, left and right turn. Escape goes back to the map." data-aria hidden></div>
+  <div id="inside" hidden><img alt=""></div>
+  <div id="spots"></div>
+  <div id="mlabel" aria-hidden="true" hidden></div>
+  <div id="stick" aria-hidden="true" hidden><i></i></div>
+  <div id="tbar" role="group" aria-label="Time of day" data-aria hidden><span class="num" id="hourv"></span><input id="hours" type="range" min="6" max="21" step="0.25" aria-label="Time of day" data-aria><button class="x" data-x="timeoff" aria-label="Close the time slider" data-aria>×</button></div>
+  <section id="xbar" hidden></section>
+  <div id="hint" role="status" hidden><b class="num"></b><span></span><button class="btn gold" data-x="hint"></button><button class="x" data-x="nohint" aria-label="Skip the hints" data-aria>×</button></div>
   <div id="zoom"><button aria-label="Zoom in" data-aria data-z="in">+</button><button aria-label="Zoom out" data-aria data-z="out">−</button><button aria-label="Rotate left" data-aria data-z="left">⟲</button><button aria-label="Rotate right" data-aria data-z="right">⟳</button><button aria-label="Show the whole plan" data-aria data-z="home">⌂</button></div>
   <div id="legend"></div>
   <div id="chips" aria-label="Active filters" data-aria></div>

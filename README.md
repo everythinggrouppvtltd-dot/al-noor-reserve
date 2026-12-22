@@ -40,7 +40,7 @@ Link previews work best with a full address. In `index.html`, change `assets/og.
 
 `geo` is the centre of the plot in metres (`x` right, `y` down the page), `rot` its rotation in degrees and `front` the side the road is on (`1` or `-1`). `frontage_m`, `depth_m`, `setbacks_m`, `footprint_m2` and `storeys` drive the drawings and the 3D volume. `site` holds the coast, water, roads, parks and amenities. `site.bearingUp` is the compass direction of the top of the page.
 
-`node scripts/make-plots.js` writes the demo community again from its fixed seed. It **overwrites** `plots.json` and `statuses.csv`.
+`node scripts/make-plots.js` writes the demo community again from its fixed seed (run `node scripts/walk-times.mjs` after it). It **overwrites** `plots.json` and `statuses.csv`.
 
 ## Links to share
 
@@ -60,6 +60,9 @@ Link previews work best with a full address. In `index.html`, change `assets/og.
 - **A plot opens as a slim bar.** "Details" opens a 316 px side panel with tabs, and the arrows icon shows everything. The browser remembers the size last used.
 - **Hide text** (the eye button, or the H key) leaves only the scene. Press H or Esc to bring it back. The button beside it is full screen.
 - The camera always centres the plot in whatever space is free.
+
+## Exploring (js/explore.js)
+The Explore button opens walking, slow circling, a guided tour, the time slider, measuring and Save picture. With a plot open it also offers the view from each floor, walking routes, an example home on an empty plot, or example rooms in a finished one. Links keep the design and the hour: `#plot/PG-003/design=2-3-0-1&time=18.5` (style, storeys, walls, pool). Room pictures are in `assets/inside/`. If you move roads or plots, run `node scripts/walk-times.mjs` so the listed walking distances match the drawn routes.
 
 ## How the 3D world is made
 
@@ -93,7 +96,7 @@ js/app.js           loading, views, map gestures, story camera, ?edit
 js/plan2d.js        2D plan          js/draw.js   small drawings
 js/world.js         3D renderer      js/build.js, buildings.js, models.js, textures.js, shaders.js, gl.js   the 3D world
 data/               config.json, plots.json, statuses.csv
-scripts/            make-plots, import-csv, render-images, check
+scripts/            make-plots, walk-times, import-csv, render-images, check
 assets/             fonts (open licences alongside), pictures
 ```
 

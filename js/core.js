@@ -4,7 +4,8 @@ export const S = {           // live state
   cfg: null, site: null, meta: null, plots: [], byId: new Map(),
   view: 'story', pane: 'map', dim: '3d', light: 'dusk',
   filters: {}, sel: null, compare: [], shortlist: [],
-  cur: 'AED', units: 'sqft'
+  cur: 'AED', units: 'sqft',
+  design: null, time: null   // an example home {id,k,n,w,pool} and the hour, when the visitor chose them
 };
 const subs = new Set();
 export const on = fn => subs.add(fn);
@@ -91,12 +92,17 @@ export function parseFilter(str) {
 
 /* ---------- URLs ----------
    #plan  #filter/<f>  #list/<f>  #plot/LV-014[/<f>]  #compare/A,B  #shortlist  (anything else: the story page) */
-export function hash() {
-  const f = filterString();
+export const extras = (light) => [S.design && S.design.id === S.sel ? `design=${S.design.k}-${S.design.n}-${S.design.w}-${S.design.pool ? 1 : 0}` : '', S.time != null ? `time=${S.time}` : light && S.light !== 'dusk' ? `light=${S.light}` : ''].filter(Boolean).join('&');
+function readExtras(str, r) {
+  const d = /(?:^|[/&])design=(\d+)-(\d+)-(\d+)-([01])/.exec(str), h = /(?:^|[/&])time=([\d.]+)/.exec(str), l = /(?:^|[/&])light=(day|dusk|night)/.exec(str);
+  S.design = d && S.sel ? { id: S.sel, k: +d[1], n: +d[2], w: +d[3], pool: d[4] === '1' } : null; S.time = h && +h[1] >= 6 && +h[1] <= 21 ? +h[1] : null; if (l) r.light = l[1];
+}
+export function hash(light) {
+  const f = [filterString(), extras(light)].filter(Boolean).join('&');
   if (S.view !== 'plan') return '';
   if (S.sel) return `#plot/${S.sel}${f ? '/' + f : ''}`;
   if (S.pane === 'list') return `#list${f ? '/' + f : ''}`;
-  return f ? `#filter/${f}` : '#plan';
+  return f ? (filterString() ? '#filter/' : '#plan/') + f : '#plan';
 }
 let quiet = false;
 export function writeUrl(push = false) {
@@ -125,6 +131,7 @@ export function readUrl() {
       S.filters = parseFilter(j < 0 ? '' : rest.slice(j + 1));
     } else S.filters = head === 'compare' ? S.filters : parseFilter(rest);
     if (head === 'compare') { const ids = rest.split(',').filter(x => S.byId.has(x)).slice(0, 3); if (ids.length) S.compare = ids; }
+    readExtras(rest, r);
   } else { S.view = 'story'; S.sel = null; }
   quiet = false;
   return r;
