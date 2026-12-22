@@ -1,0 +1,61 @@
+id,status,condition,price_aed,handover,last_updated
+LV-001,Available,Vacant & serviced,21360000,Q1 2028,2026-12-17
+LV-002,Reserved,Vacant & serviced,19760000,Q2 2028,2026-12-05
+LV-003,Sold,Under construction,20060000,Q3 2027,2026-12-14
+LV-004,Reserved,Vacant & serviced,16940000,Q4 2028,2026-12-11
+LV-005,Available,Vacant & serviced,23320000,Q4 2028,2026-12-14
+LV-006,Reserved,Under construction,22030000,Q4 2027,2026-12-12
+LV-007,Reserved,Vacant & serviced,21760000,Q4 2028,2026-12-13
+LV-008,Reserved,Under construction,19790000,Q4 2027,2026-12-17
+LV-009,Sold,Vacant & serviced,15600000,Q4 2028,2026-12-11
+LV-010,Available,Ready,22690000,Ready now,2026-12-09
+LV-011,Available,Under construction,21640000,Q3 2027,2026-12-10
+LV-012,Available,Infrastructure in progress,16780000,Q1 2028,2026-12-07
+LV-013,Available,Vacant & serviced,21330000,Q1 2028,2026-12-04
+LV-014,Available,Under construction,22490000,Q3 2027,2026-12-07
+PG-001,Reserved,Infrastructure in progress,12600000,Q1 2028,2026-12-15
+PG-002,Sold,Infrastructure in progress,10590000,Q4 2028,2026-12-13
+PG-003,Available,Under construction,12350000,Q4 2027,2026-12-10
+PG-004,Available,Infrastructure in progress,11550000,Q2 2028,2026-12-12
+PG-005,Available,Infrastructure in progress,11680000,Q3 2028,2026-12-04
+PG-006,Available,Under construction,12810000,Q3 2027,2026-12-16
+PG-007,Available,Vacant & serviced,11410000,Q1 2028,2026-12-09
+PG-008,Sold,Under construction,12080000,Q1 2028,2026-12-10
+PG-009,Available,Vacant & serviced,10830000,Q2 2028,2026-12-16
+PG-010,Available,Infrastructure in progress,11420000,Q1 2028,2026-12-10
+PG-011,Available,Under construction,13100000,Q3 2027,2026-12-18
+PG-012,Available,Infrastructure in progress,12470000,Q2 2028,2026-12-10
+PG-013,Sold,Under construction,12410000,Q3 2027,2026-12-17
+PG-014,Reserved,Vacant & serviced,13630000,Q1 2028,2026-12-06
+PG-015,Available,Vacant & serviced,13390000,Q1 2028,2026-12-09
+PG-016,Available,Infrastructure in progress,12460000,Q2 2028,2026-12-06
+PG-017,Available,Vacant & serviced,12290000,Q1 2028,2026-12-18
+PG-018,Sold,Ready,13500000,Ready now,2026-12-19
+TH-001,Available,Under construction,4520000,Q3 2027,2026-12-17
+TH-002,Available,Under construction,4630000,Q1 2028,2026-12-14
+TH-003,Reserved,Ready,5460000,Ready now,2026-12-07
+TH-004,Available,Ready,5200000,Ready now,2026-12-16
+TH-005,Reserved,Ready,5290000,Ready now,2026-12-09
+TH-006,Available,Under construction,4520000,Q1 2028,2026-12-20
+TH-007,Available,Under construction,4680000,Q1 2028,2026-12-18
+TH-008,Sold,Ready,5000000,Ready now,2026-12-07
+TH-009,Available,Under construction,4740000,Q3 2027,2026-12-18
+TH-010,Sold,Under construction,5580000,Q4 2027,2026-12-07
+TH-011,Available,Ready,4180000,Ready now,2026-12-17
+TH-012,Sold,Under construction,4160000,Q3 2027,2026-12-05
+TH-013,Available,Ready,4160000,Ready now,2026-12-17
+TH-014,Available,Ready,4570000,Ready now,2026-12-20
+TH-015,Sold,Ready,4760000,Ready now,2026-12-19
+TH-016,Reserved,Under construction,4050000,Q3 2027,2026-12-07
+TH-017,Sold,Ready,4310000,Ready now,2026-12-05
+TH-018,Sold,Infrastructure in progress,4720000,Q1 2028,2026-12-04
+MC-001,Reserved,Under construction,19820000,Q1 2028,2026-12-05
+MC-002,Available,Vacant & serviced,19150000,Q3 2028,2026-12-14
+MC-003,Available,Under construction,20080000,Q4 2027,2026-12-09
+MC-004,Available,Infrastructure in progress,21570000,Q4 2028,2026-12-13
+MC-005,Sold,Ready,21960000,Ready now,2026-12-19
+MC-006,Reserved,Vacant & serviced,19740000,Q3 2028,2026-12-08
+MC-007,Available,Infrastructure in progress,21200000,Q4 2028,2026-12-16
+MC-008,Reserved,Vacant & serviced,19560000,Q2 2028,2026-12-04
+MC-009,Reserved,Ready,21030000,Ready now,2026-12-06
+MC-010,Available,Under construction,21860000,Q3 2027,2026-12-16

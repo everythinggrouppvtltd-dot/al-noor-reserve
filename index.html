@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Al Noor Reserve | Interactive masterplan (demo project)</title>
+<meta name="description" content="Explore 60 plots around a crescent bay: an interactive 3D masterplan with live availability, filters, payment plans and shareable plot sheets. Demo project, all figures invented.">
+<meta name="theme-color" content="#080706">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Al Noor Reserve: interactive masterplan (demo)">
+<meta property="og:description" content="60 plots around a crescent bay. Filter, compare and share any plot. Demo project, all figures invented.">
+<meta property="og:image" content="assets/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/italiana.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="data/plots.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body data-view="story" class="booting">
+<a class="skip" href="#list" data-t>Skip to the plot list</a>
+
+<div id="stage" aria-hidden="true"><canvas id="gl"></canvas></div>
+
+<div id="loader" role="status"><div class="load-in"><svg viewBox="0 0 120 60" aria-hidden="true"><path d="M8 6a52 52 0 0 0 104 0M22 6a38 38 0 0 0 76 0M36 6a24 24 0 0 0 48 0"/></svg><p data-brand>Al Noor Reserve</p><span data-t>Laying out the bay</span></div></div>
+
+<header id="top">
+  <button class="brand" data-go="story"><svg viewBox="0 0 40 22" aria-hidden="true"><path d="M2 2a18 18 0 0 0 36 0M8 2a12 12 0 0 0 24 0M14 2a6 6 0 0 0 12 0"/></svg><span data-brand>Al Noor Reserve</span></button>
+  <nav id="nav" aria-label="Main" data-aria>
+    <button data-go="story" data-t>Overview</button>
+    <button data-go="plan" data-t>Masterplan</button>
+    <button data-go="list" data-t>Plot list</button>
+    <button data-act="shortlist"><span data-t>Shortlist</span> <b id="favn">0</b></button>
+  </nav>
+  <div class="prefs">
+    <select id="cur" aria-label="Currency" data-aria><option>AED</option><option>USD</option><option>INR</option></select>
+    <select id="units" aria-label="Area units" data-aria><option value="sqft">sq ft</option><option value="m2">m²</option></select>
+    <button id="lang" lang="ar" aria-label="العربية">ع</button>
+  </div>
+  <button class="btn gold sm" data-act="enquire" data-t>Enquire</button>
+  <button id="menu" aria-label="Menu" data-aria aria-expanded="false" aria-controls="nav"><i></i><i></i></button>
+</header>
+
+<main id="story">
+  <section class="hero" data-cam="arrive">
+    <div class="hero-in">
+      <h1 data-brand>Al Noor Reserve</h1>
+      <p class="lede" data-t>Sixty plots drawn around a crescent bay, a lagoon and a marina. Pick one, see what you can build on it, and send it to a client.</p>
+      <div class="row"><button class="btn gold" data-go="plan" data-t>Open the masterplan</button><button class="btn" data-act="available"><span id="availn"></span></button></div>
+      <p class="fine" data-disclaimer></p>
+    </div>
+  </section>
+
+  <section class="chap" data-cam="water"><div class="card">
+    <h2 data-t>Every street bends toward the water</h2>
+    <p data-t>The rows follow the curve of the bay, so the sea stays in view from the beach road back to the park. The lagoon sits to one side, sheltered, with the clubhouse on its own island.</p>
+    <dl class="facts"><div><dd data-count="water"></dd><dt data-t>plots on the lagoon or marina edge</dt></div><div><dd data-count="beach"></dd><dt data-t>plots within a two-minute walk of the beach</dt></div></dl>
+    <small data-t>Demo figures, counted from the demo plot data.</small>
+  </div></section>
+
+  <section class="chap end" data-cam="districts"><div class="card wide">
+    <h2 data-t>Four districts, four ways to build</h2>
+    <div id="districts"></div>
+  </div></section>
+
+  <section class="chap" data-cam="amenities"><div class="card">
+    <h2 data-t>The clubhouse, the sand, the long park</h2>
+    <p data-t>Choose any plot and see how far it is on foot. Distances follow the streets, at an easy 80 metres a minute.</p>
+    <label class="field"><span data-t>Walking from</span><select id="walkPlot"></select></label>
+    <ul id="walks" class="walks"></ul>
+    <small data-t>Demo distances. School and mosque are reserved sites, not finished buildings.</small>
+  </div></section>
+
+  <section class="chap end" data-cam="connect"><div class="card wide">
+    <h2 data-t>Twenty-odd minutes from the city</h2>
+    <div id="location"></div>
+    <small data-t>Stylised map, not to scale. Drive times are illustrative and vary with traffic.</small>
+  </div></section>
+
+  <section class="chap" data-cam="invest"><div class="card">
+    <h2 data-t>What the numbers look like</h2>
+    <p data-t>Entry prices, rates and availability come straight from the same plot data as the map.</p>
+    <dl class="facts"><div><dd data-count="from"></dd><dt data-t>lowest available price</dt></div><div><dd data-count="avg"></dd><dt id="avgLabel"></dt></div><div><dd data-count="avail"></dd><dt data-t>plots available now</dt></div></dl>
+    <small data-t>Illustrative demo figures, not financial advice.</small>
+  </div></section>
+
+  <section class="solid" id="gallery">
+    <div class="wrap"><div class="gal-head"><h2 data-t>Stand on the plot before you buy it</h2>
+      <div class="gal-ctl"><label class="field"><span data-t>Plot</span><select id="galPlot"></select></label>
+      <div class="seg" role="group" aria-label="Light" data-aria id="galLight"><button data-v="dusk" aria-pressed="true" data-t>Dusk</button><button data-v="night" aria-pressed="false" data-t>Night</button></div></div></div>
+    <div class="shots" id="shots"><figure data-shot="aerial"><img alt="" loading="lazy" src="assets/gallery-aerial-dusk.jpg"><figcaption data-t>From the air</figcaption></figure><figure data-shot="street"><img alt="" loading="lazy" src="assets/gallery-street-dusk.jpg"><figcaption data-t>From the street</figcaption></figure><figure data-shot="plot"><img alt="" loading="lazy" src="assets/gallery-plot-dusk.jpg"><figcaption data-t>The view from the plot</figcaption></figure></div>
+    <p class="fine" data-t>Pictures are made from the demo 3D model, not photographs.</p></div>
+  </section>
+
+  <section class="solid" id="terms"><div class="wrap two">
+    <h2 data-t>Buying land in Dubai, in plain words</h2>
+    <div class="qa">
+      <details open><summary data-t>What does freehold mean?</summary><p data-t>The buyer owns the land outright, with no end date. In designated areas this is open to buyers of any nationality.</p></details>
+      <details><summary data-t>What is the DLD?</summary><p data-t>The Dubai Land Department keeps the official register of property. A sale is complete once it is registered there, and a registration fee applies.</p></details>
+      <details><summary data-t>What is Oqood?</summary><p data-t>The interim registration used for property bought before handover. It records the buyer's interest until the title deed is issued.</p></details>
+      <details><summary data-t>How does escrow protect a buyer?</summary><p data-t>Payments for off-plan projects go into a regulated account tied to that project, and are released to the developer as work is completed.</p></details>
+      <p class="fine" data-t>General information only, not legal or financial advice. Check the current rules with the DLD or a licensed adviser.</p>
+    </div>
+  </div></section>
+
+  <footer class="solid"><div class="wrap foot">
+    <div><p class="foot-name" data-brand>Al Noor Reserve</p><p class="fine" data-disclaimer></p></div>
+    <div class="row"><button class="btn gold" data-act="enquire" data-t>Enquire</button><button class="btn" data-act="visit" data-t>Book a site visit</button><button class="btn" data-act="callback" data-t>Request a call back</button></div>
+    <p class="fine foot-line"><a id="footWa" rel="noopener" target="_blank"></a><a id="footMail"></a><span id="credit"></span></p>
+  </div></footer>
+</main>
+
+<main id="plan" hidden>
+  <h2 class="vh" data-t>Masterplan</h2>
+  <svg id="svgplan" preserveAspectRatio="xMidYMid meet" role="img" aria-label="2D masterplan. Use the plot list to reach every plot by keyboard." data-aria></svg>
+  <div id="maphit" tabindex="0" role="application" aria-label="3D masterplan. Arrow keys move, plus and minus zoom, Q and E rotate. Use the plot list to reach every plot by keyboard." data-aria></div>
+  <div id="pins" aria-hidden="true"></div>
+  <aside id="filters" aria-label="Search and filters" data-aria></aside>
+  <section id="list" aria-label="Plot list" data-aria hidden></section>
+  <div id="maptools">
+    <div class="seg" id="pane" role="group" aria-label="View" data-aria><button data-v="map" data-t>Map</button><button data-v="list" data-t>List</button></div>
+    <div class="seg" id="dim" role="group" aria-label="Map type" data-aria><button data-v="3d">3D</button><button data-v="2d">2D</button></div>
+    <div class="seg" id="light" role="group" aria-label="Light" data-aria><button data-v="day" data-t>Day</button><button data-v="dusk" data-t>Dusk</button><button data-v="night" data-t>Night</button></div>
+    <button class="ico" id="tour" aria-pressed="false" data-t>Tour</button>
+    <button class="ico" id="sound" aria-pressed="false" data-t>Sound</button>
+  </div>
+  <div id="zoom"><button aria-label="Zoom in" data-aria data-z="in">+</button><button aria-label="Zoom out" data-aria data-z="out">−</button><button aria-label="Rotate left" data-aria data-z="left">⟲</button><button aria-label="Rotate right" data-aria data-z="right">⟳</button><button aria-label="Show the whole plan" data-aria data-z="home">⌂</button></div>
+  <div id="legend"></div>
+  <div id="mbar"><button class="btn" id="openFilters"><span data-t>Filters</span> <b></b></button><button class="btn gold" data-act="enquire" data-t>Enquire</button></div>
+  <div id="cmpbar" hidden></div>
+</main>
+<div id="tip" role="presentation" hidden></div>
+<aside id="panel" aria-labelledby="pid" hidden></aside>
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="live" class="vh" aria-live="polite"></div>
+<noscript><p class="nojs">This interactive masterplan needs JavaScript. Demo project: all plots, prices and figures are invented.</p></noscript>
+</body>
+</html>

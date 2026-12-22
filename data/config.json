@@ -1,0 +1,25 @@
+{
+  "project": { "name": "Al Noor Reserve", "name_ar": "محمية النور", "logo": "Al Noor Reserve", "developer": "Noor Estates (demo)", "developer_ar": "نور العقارية (عرض تجريبي)" },
+  "disclaimer": "Demo project. Al Noor Reserve, Noor Estates (demo), all plots, prices and figures are invented.",
+  "disclaimer_ar": "مشروع تجريبي. محمية النور ونور العقارية (عرض تجريبي) وجميع القطع والأسعار والأرقام من نسج الخيال.",
+  "contact": { "whatsapp": "+91 95135 78910", "email": "spectertechnologies9@gmail.com" },
+  "credit": { "show": true, "text": "Demo by Specter Automations", "text_ar": "عرض تجريبي من Specter Automations" },
+  "brand": { "accent": "#d9bd86" },
+  "statusColors": { "Available": "#6fd3b3", "Reserved": "#f2bd55", "Sold": "#d0646a" },
+  "currency": "AED",
+  "rates": { "AED": 1, "USD": 0.2723, "INR": 24.5 },
+  "units": "sqft",
+  "language": "en",
+  "siteVisitSlots": ["09:30", "11:00", "16:00", "17:30"],
+  "districts": {
+    "LV": { "name": "Lagoon Villas", "name_ar": "فلل البحيرة", "text": "Fourteen villa plots in a ring around the lagoon, each with its own stretch of water edge and the clubhouse island in view.", "text_ar": "أربع عشرة قطعة للفلل تلتف حول البحيرة، لكل منها واجهتها المائية وإطلالة على جزيرة النادي." },
+    "PG": { "name": "Palm Grove", "name_ar": "بستان النخيل", "text": "Two curved rows between the beach and the park spine. The front row looks at the sea, the back row at the gardens.", "text_ar": "صفان منحنيان بين الشاطئ والحديقة المركزية. الصف الأول يطل على البحر والثاني على الحدائق." },
+    "TH": { "name": "Townhouse Row", "name_ar": "صف التاون هاوس", "text": "Compact plots on the garden side, closest to the school site and the main entrance. The lowest entry prices in the plan.", "text_ar": "قطع مدمجة على جهة الحدائق، الأقرب إلى موقع المدرسة والمدخل الرئيسي، وبأقل أسعار الدخول في المخطط." },
+    "MC": { "name": "Marina Commercial", "name_ar": "المارينا التجارية", "text": "Ten mixed-use plots on three sides of the marina basin, for shops and restaurants at quay level with offices or homes above.", "text_ar": "عشر قطع متعددة الاستخدام على ثلاثة جوانب من المارينا، للمتاجر والمطاعم على الرصيف مع مكاتب أو مساكن في الأعلى." }
+  },
+  "drives": [
+    { "name": "Dubai Marina", "name_ar": "دبي مارينا", "minutes": 18, "x": 300, "y": 392 },
+    { "name": "Downtown Dubai", "name_ar": "وسط مدينة دبي", "minutes": 24, "x": 610, "y": 268 },
+    { "name": "Dubai International (DXB)", "name_ar": "مطار دبي الدولي", "minutes": 32, "x": 742, "y": 196 }
+  ]
+}
