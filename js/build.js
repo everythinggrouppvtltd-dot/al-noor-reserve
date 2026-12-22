@@ -198,7 +198,7 @@ export function populate(density, lite) {
   for (let i = 0; i < 96; i++) { const u = R(); tower(1650 + u * 2150 + rr(-110, 110), -1250 + u * 900 + rr(-280, 280), rr(55, 145) + (R() > .8 ? rr(70, 210) : 0), rr(26, 46)); } tower(2550, -900, 430, 58); towers.push(['box', v11(2700, -3, -840, 2700, 2.9, 620, .42, lin('#7b7262'), 0)]); for (let i = 0; i < 34; i++) tower(-2300 - R() * 1500, rr(-320, 300), rr(30, 120), rr(24, 44));
 
   /* ---- parked cars, and routes for the moving ones ---- */
-  const paints = ['#f1efe9', '#4a4d52', '#b9bdc1', '#8a2a22', '#3f6080', '#d6cab2', '#e6e6e4'].map(lin), parked = (x, z, a) => auto(x, 0, z, a, paints[Math.floor(R() * 7)]);
+  const paints = ['#f4f5f5', '#4b4f54', '#c6cacd', '#f4f5f5', '#8b9095', '#dfe1e2', '#63686e'].map(lin), parked = (x, z, a) => auto(x, 0, z, a, paints[Math.floor(R() * 7)]);
   seed(23); for (const p of S.plots) if (p.condition === 'Ready') { const q = new Pen({ hi: () => [], lo: () => [] }, p), a = p.geo.rot * D2R + 1.5708 * p.geo.front; if (p.district === 'MC') for (let x = -p.frontage_m / 2 + 3; x < p.frontage_m / 2 - 2; x += 2.7) { const [u, v] = local(p, x, p.geo.front * (p.depth_m / 2 - 2.5)); decal(1, u, v, 5, 2.7, a); if (R() > .3) parked(u, v, a + (R() > .5 ? Math.PI : 0)); } }
   const loops = []; const arc = (r, a, b) => Array.from({ length: 25 }, (_, i) => bay(a + (b - a) * i / 24, r));
   loops.push({ n: 4, v: 9, w: 9, pts: [...arc(497, -23.5, 23.5), ...arc(573, 23.5, -23.5)] }, { n: 3, v: 8, w: 9, pts: [...arc(440, -23.5, 23.5), ...arc(345, 23.5, -23.5)] }, { n: 3, v: 8, w: 9, pts: S.site.roads[7].pts.slice(0, -1) }, { n: 9, v: 22, w: 13, pts: [[-1500, 241], [1500, 241]], open: 1 }, { n: 9, v: 21, w: 13, pts: [[1500, 229], [-1500, 229]], open: 1 });
@@ -223,4 +223,4 @@ export function populate(density, lite) {
     const n = town_ ? 1 : 4; for (let i = 0; i < n; i++) { const q = i % 2 ? 1 : -1, [x, z] = t.at(q * (w / 2 - 1.9), i < 2 ? -d / 2 + 2.6 : back + 1.2 + rr(0, 2)); if (Math.abs(q * (w / 2 - 1.9) - gx) < 3.4 && i < 2) continue; R() > .35 ? palmAt(x, z, rr(5.5, 8.5)) : treeAt(x, z, rr(3, 4.6)); } for (let i = 0; i < (town_ ? 5 : 14); i++) { const q = R() > .5 ? 1 : -1, [x, z] = t.at(q * (w / 2 - rr(.9, 1.7)), rr(-.46, .46) * d); if (town_ && R() > .5) continue; bushAt(x, z, ['bush', 'flower', 'agave', 'bush'][Math.floor(R() * 4)], rr(.7, 1.3)); }
   }
 }
-const paints0 = ['#f1efe9', '#4a4d52', '#b9bdc1', '#8a2a22', '#3f6080', '#d6cab2'].map(lin);
+const paints0 = ['#f4f5f5', '#4b4f54', '#c6cacd', '#8b9095', '#dfe1e2', '#63686e'].map(lin);
