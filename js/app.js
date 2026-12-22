@@ -41,19 +41,16 @@ function storyText() {
 }
 const galDefault = () => (S.plots.find(p => p.view === 'Lagoon' && p.condition === 'Ready') || S.plots[0]).id;
 function walks() {
-  const p = S.byId.get($('#walkPlot').value) || S.plots[0], A = Object.fromEntries(S.site.amenities.map(a => [a.id, a]));
-  const far = a => Math.max(40, Math.round(Math.hypot(a.x - p.geo.x, a.y - p.geo.y) * 1.28 / 10) * 10); // streets are about a quarter longer than the straight line
-  const list = [['Clubhouse', p.clubhouse_m], ['Beach', p.beach_m], ...['marina', 'park', 'school', 'mosque'].map(k => [A[k].name, far(A[k])])], mx = Math.max(...list.map(l => l[1]));
-  $('#walks').innerHTML = list.map(([n, m]) => `<li><span>${t(n)}</span><i style="--w:${Math.max(3, m / mx * 100)}%"></i><span class="num">${t('{n} min', { n: C.walk(m) })}</span></li>`).join('');
+  $('#walks').innerHTML = UI.walkList(S.byId.get($('#walkPlot').value) || S.plots[0]);
 }
 
 /* ---------- views ---------- */
 function setView(v, { push = true, focus = true } = {}) {
-  const changed = body.dataset.view !== v; S.view = v; body.dataset.view = v; $('#story').hidden = v !== 'story'; $('#plan').hidden = v !== 'plan'; body.classList.remove('menu', 'filt'); $('#menu').setAttribute('aria-expanded', 'false');
+  const changed = body.dataset.view !== v; S.view = v; body.dataset.view = v; $('#story').hidden = v !== 'story'; $('#plan').hidden = v !== 'plan'; body.classList.remove('menu', 'filt'); $('#openFilters').setAttribute('aria-expanded', 'false'); $('#menu').setAttribute('aria-expanded', 'false');
   if (v === 'story') { S.sel = null; UI.renderPanel(); }
   if (v === 'plan' && changed) { scrollTo(0, 0); if (S.light !== planLight) { S.light = planLight; world?.setLight(planLight); } } // the story changes the light; the plan keeps the visitor's own choice
   $$('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === (v === 'story' ? 'story' : S.pane === 'list' ? 'list' : 'plan')));
-  sync(); if (changed && world) { world.box = null; if (v === 'plan') { world.follow = null; if (!S.sel) world.fly(world.home(), 2200); } else { storyCam(); } }
+  sync(); if (changed && world) { world.box = null; if (v === 'plan') { world.follow = null; if (!S.sel) goHome(2200); } else { storyCam(); } }
   if (push) C.writeUrl(true);
 }
 function sync() { // everything that depends on state but not on the plot data
@@ -61,23 +58,31 @@ function sync() { // everything that depends on state but not on the plot data
   for (const [id, v] of [['pane', S.pane], ['dim', S.dim], ['light', S.light]]) $$(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
   $('#legend').hidden = $('#zoom').hidden = S.pane === 'list'; compareBar();
   if (world) {
-    const phone = isPhone(), f = phone || !plan ? 0 : 312 / innerWidth, g = S.sel && !phone ? 450 / innerWidth : 0;
-    world.shiftTo = plan ? [f - g, phone && S.sel ? .52 : 0] : [0, 0]; world.mixTo = plan ? 1 : .3; world.refresh(); running();
+    if (plan) aim(); world.mixTo = plan ? 1 : .3; world.refresh(); running();
   }
-  plan2d?.update();
+  $('#lightc').textContent = t({ day: 'Day', dusk: 'Dusk', night: 'Night' }[S.light]); plan2d?.update();
 }
+/* The free part of the window: whatever the header, bar, panel or filters leave open. The camera and the 2D plan aim there. */
+function insets() {
+  const W = innerWidth, H = innerHeight, head = $('#top').offsetHeight, i = { l: 0, r: 0, t: body.classList.contains('bare') ? 0 : head + 52, b: 0 }; if (body.classList.contains('bare')) return i;
+  const n = $('#panel'); if (S.sel && !n.hidden) { if (UI.panelSize() === 's' || isPhone()) i.b = n.offsetHeight + (isPhone() ? 0 : 12); else i.r = n.offsetWidth + 12; } else if (isPhone()) i.b = 110;
+  if (body.classList.contains('filt') && !isPhone()) i.l = $('#filters').offsetWidth + 12; return i;
+}
+function aim() { const i = insets(), W = innerWidth, H = innerHeight; if (world) { world.shiftTo = [(i.l - i.r) / W, (i.b - i.t) / H]; world.free = [Math.max(120, W - i.l - i.r) / W, Math.max(120, H - i.t - i.b) / H]; } if (plan2d) plan2d.inset = { ...i, t: Math.max(0, i.t - $('#top').offsetHeight) }; }
+let atHome = true; const goHome = (ms = 1600) => { if (world) { aim(); world.fly(world.home(), ms); atHome = true; } };
+function layout() { aim(); compareBar(); const p = S.byId.get(S.sel); if (p) { world?.fly(world.plotCam(p), 900); plan2d.focus(p); } else { if (atHome) goHome(900); if (plan2d.atHome) plan2d.home(); } }
 function running() { if (!world) return; const covered = S.view === 'plan' ? S.dim === '2d' : scrollY > solidTop; if (document.hidden || covered || $('#dlg').open && $('#dlg').classList.contains('tall') || S.view === 'plan' && S.pane === 'list' && isPhone()) world.stop(); else world.start(); }
 let solidTop = 1e9; const measure = () => { solidTop = $('#gallery').offsetTop + 40; };
 
 function select(id, { push = true, focus = true } = {}) {
   if (id && !S.sel) lastFocus = document.activeElement; const was = S.sel; S.sel = id; if (id && S.view !== 'plan') setView('plan', { push: false });
   if (id && S.pane === 'list' && isPhone()) S.pane = 'map';
-  UI.renderPanel(focus && !!id); sync(); const p = S.byId.get(id); world?.setGhost(p || null);
-  if (p) { stopTour(); world?.fly(world.plotCam(p), 1900); const r = innerWidth; plan2d.focus(p, isPhone() ? { y: innerHeight * .45 } : { x: 450 - 312 }); }
+  if (id) toggleFilters(false, true); UI.renderPanel(focus && !!id); sync(); const p = S.byId.get(id); world?.setGhost(p || null);
+  if (p) { stopTour(); atHome = false; world?.fly(world.plotCam(p), 1900); aim(); plan2d.focus(p); }
   else if (was && focus) { const b = S.pane === 'list' && $(`#list [data-act=open][data-id="${was}"]`); (b || (lastFocus?.isConnected && lastFocus !== body ? lastFocus : $('#maphit').offsetParent ? $('#maphit') : null))?.focus({ preventScroll: true }); }
   if (push) C.writeUrl(true);
 }
-Object.assign(UI.hooks, { world: () => world, select, ghost: (p, n) => world?.setGhost(p, n) });
+Object.assign(UI.hooks, { world: () => world, select, layout, ghost: (p, n) => world?.setGhost(p, n) });
 document.addEventListener('closepanel', () => select(null));
 
 function route() { // URL -> state
@@ -94,30 +99,36 @@ function toggleCompare(id) { const i = S.compare.indexOf(id); if (i >= 0) S.comp
 function toggleFav(id) { const i = S.shortlist.indexOf(id), on = i < 0; on ? S.shortlist.push(id) : S.shortlist.splice(i, 1); store.set('shortlist', S.shortlist); $$(`[data-act=fav][data-id="${id}"]`).forEach(b => { b.setAttribute('aria-pressed', on); b.textContent = on ? '♥' : '♡'; }); $('#favn').textContent = S.shortlist.length; plan2d.update(); UI.refreshDialog(); }
 
 /* ---------- actions ---------- */
-const showFilter = f => { S.filters = f; S.sel = null; S.pane = 'map'; $('#dlg').open && $('#dlg').close(); setView('plan'); UI.renderPanel(); UI.renderFilters(); world?.setGhost(null); world?.fly(world.home()); plan2d.home(); C.writeUrl(); };
+const showFilter = f => { S.filters = f; S.sel = null; S.pane = 'map'; $('#dlg').open && $('#dlg').close(); setView('plan'); UI.renderPanel(); UI.renderFilters(); world?.setGhost(null); goHome(); plan2d.home(); C.writeUrl(); };
 const ACT = {
   enquire: () => UI.enquire('enquire'), visit: () => UI.enquire('visit'), callback: () => UI.enquire('callback'), enquireshort: () => UI.enquire('enquire', [...S.shortlist]),
   available: () => showFilter({ status: ['Available'] }), district: n => showFilter({ district: [n.dataset.d] }), shortlist: () => { body.classList.remove('menu'); UI.shortlist(); }, showshort: () => showFilter({ ids: [...S.shortlist] }),
   fav: n => toggleFav(n.dataset.id), cmp: n => toggleCompare(n.dataset.id), compare: () => UI.compare(), cmpclear: () => { S.compare = []; sync(); if (S.sel) UI.renderPanel(); },
   open: n => { $('#dlg').open && $('#dlg').close(); select(n.dataset.id); }, closepanel: () => select(null), closedlg: () => $('#dlg').close(), closefilters: () => toggleFilters(false),
+  bare: () => bare(), full, more: n => { const r = n.nextElementSibling, on = r.hidden; $$('.rest').forEach(x => { x.hidden = true; x.closest('.cap').classList.remove('open'); x.previousElementSibling.setAttribute('aria-expanded', 'false'); x.previousElementSibling.textContent = t('Read more'); }); if (on) { r.hidden = false; n.closest('.cap').classList.add('open'); n.setAttribute('aria-expanded', 'true'); n.textContent = t('Show less'); r.querySelectorAll('[data-count]').forEach(storyFact); } storyCam(); measure(); },
+  unfilter: n => { const { k, v } = n.dataset; C.setFilter(k, v ? S.filters[k].filter(x => x !== v) : null); $('#chips button, #openFilters')?.focus(); },
   clear: () => { S.filters = {}; C.writeUrl(); C.emit('filters'); }, clearids: () => C.setFilter('ids', null), similar: () => { const p = S.byId.get(S.sel); showFilter({ status: ['Available'], district: [p.district] }); },
   share: () => UI.copy(C.shareUrl(C.hash())), sharecmp: () => UI.copy(C.shareUrl('#compare/' + S.compare.join(','))), shareshort: () => UI.copy(C.shareUrl('#filter/ids=' + S.shortlist.join(','))),
   pricelist: () => UI.priceList(), sheet: () => UI.plotSheet(), print: () => print(), csv: () => UI.save(`${S.cfg.project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-plots.csv`, UI.csvText(), 'text/csv;charset=utf-8'),
   views: async n => { const p = S.byId.get(S.sel), box = $('#pviews'); n.textContent = t('Rendering…'); let h = ''; for (const k of ['aerial', 'plot', 'street']) h += `<img alt="${esc(t({ aerial: 'From the air', plot: 'The view from the plot', street: 'From the street' }[k]))}" src="${await world.shot(k, p, S.light, 960, 540)}">`; if (box.isConnected) box.innerHTML = h; }
 };
 document.addEventListener('click', e => {
-  const n = e.target.closest('[data-act],[data-go]'); if (!n) { if (body.classList.contains('filt') && !e.target.closest('#filters,#openFilters')) toggleFilters(false); return; }
+  const n = e.target.closest('[data-act],[data-go]'); if (!n) { if (body.classList.contains('filt') && isPhone() && !e.target.closest('#filters,#openFilters')) toggleFilters(false); return; }
   if (n.dataset.go) { const g = n.dataset.go; if (g !== 'story') S.pane = g === 'list' ? 'list' : 'map'; if (g === 'story') { setView('story'); scrollTo({ top: 0 }); } else setView('plan'); } else ACT[n.dataset.act]?.(n);
 });
-function toggleFilters(on) { body.classList.toggle('filt', on); if (on) $('#filters .x').focus(); else $('#openFilters').focus(); }
-$('#openFilters').onclick = () => toggleFilters(true);
+function toggleFilters(on, quiet) { const was = body.classList.contains('filt'); if (was === on) return; if (on && S.sel) select(null, { focus: false }); body.classList.toggle('filt', on); $('#openFilters').setAttribute('aria-expanded', on); if (!quiet) { layout(); (on ? $('#filters .x') : $('#openFilters')).focus({ preventScroll: true }); } }
+/* hide every label and panel, leaving only the scene */
+function bare(on = !body.classList.contains('bare')) { body.classList.toggle('bare', on); body.classList.remove('menu'); $('#showText').hidden = !on; for (const n of $$('#top,#story,#panel,#filters,#maptools,#zoom,#mbar,#chips,#legend,#cmpbar')) n.inert = on; if (S.view === 'plan') layout(); else storyCam(); (on ? $('#showText') : $('#maphit').offsetParent ? $('#maphit') : body).focus?.({ preventScroll: true }); }
+async function full() { body.classList.remove('menu'); try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch { UI.toast(t('Full screen is not available here.')); } }
+$('#openFilters').onclick = () => toggleFilters(!body.classList.contains('filt')); if (!document.fullscreenEnabled) $$('[data-act=full]').forEach(n => n.hidden = true);
 $('#filters').addEventListener('keydown', e => { if (e.key === 'Tab' && isPhone()) UI.trap(e, $('#filters')); });
 $('#menu').onclick = () => $('#menu').setAttribute('aria-expanded', body.classList.toggle('menu'));
-addEventListener('keydown', e => { if (e.key !== 'Escape' || $('#dlg').open) return; if (body.classList.contains('filt')) toggleFilters(false); else if (body.classList.contains('menu')) $('#menu').click(); else if (S.sel) select(null); });
+addEventListener('keydown', e => { if ($('#dlg').open) return; if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input:not([type=checkbox],[type=range]),select,textarea')) return bare(); if (e.key !== 'Escape') return; if (body.classList.contains('bare')) return bare(false); if (body.classList.contains('filt')) toggleFilters(false); else if (body.classList.contains('menu')) $('#menu').click(); else if (S.sel) select(null); });
 $('.skip').onclick = e => { e.preventDefault(); S.pane = 'list'; setView('plan'); $('#list .idb, #list button')?.focus(); };
 $('#pane').onclick = e => { const v = e.target.dataset.v; if (v) { S.pane = v; setView('plan'); } };
 $('#dim').onclick = e => { const v = e.target.dataset.v; if (!v) return; if (v === '3d' && !world) return UI.toast(t('3D is not available on this device, so you are seeing the 2D plan.')); S.dim = v; sync(); if (S.sel) select(S.sel, { push: false, focus: false }); };
 $('#light').onclick = e => { const v = e.target.dataset.v; if (v) { S.light = planLight = v; world?.setLight(v); sync(); } };
+$('#lightc').onclick = () => { const o = ['day', 'dusk', 'night']; S.light = planLight = o[(o.indexOf(S.light) + 1) % 3]; world?.setLight(S.light); sync(); };
 $('#cur').onchange = e => { S.cur = e.target.value; store.set('cur', S.cur); relabel(); };
 $('#units').onchange = e => { S.units = e.target.value; store.set('units', S.units); relabel(); };
 $('#walkPlot').onchange = walks;
@@ -137,7 +148,7 @@ function gestures(el) {
   const two = () => { const [a, b] = [...P.values()]; return { g: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   const pan = (x0, y0, x1, y1) => { const c = cam(), k = 2 * c.d * Math.tan(18 * Math.PI / 180) / el.clientHeight, dx = -(x1 - x0) * k, dz = -(y1 - y0) * k / Math.max(.35, Math.sin(c.p)); c.t = [c.t[0] + dx * Math.cos(c.yaw) + dz * Math.sin(c.yaw), c.t[1], c.t[2] - dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw)]; clampT(c); };
   const zoom = (k, x, y) => { const c = cam(), a = world.groundAt(x, y), d0 = c.d; c.d = Math.max(45, Math.min(1700, c.d * k)); const q = 1 - c.d / d0; if (a) c.t = [c.t[0] + (a[0] - c.t[0]) * q, c.t[1], c.t[2] + (a[1] - c.t[2]) * q]; clampT(c); };
-  const free = () => { stopTour(); if (world.to) { world.to = null; } world.cam = { ...world.cam, free: true }; };
+  const free = () => { stopTour(); atHome = false; if (world.to) { world.to = null; } world.cam = { ...world.cam, free: true }; };
   el.addEventListener('contextmenu', e => e.preventDefault());
   el.addEventListener('pointerdown', e => { if (!world) return; try { el.setPointerCapture(e.pointerId); } catch { } P.set(e.pointerId, { x: e.clientX, y: e.clientY }); st = { x: e.clientX, y: e.clientY, moved: P.size > 1, rot: e.button === 2 || e.shiftKey || e.ctrlKey, two: P.size === 2 ? two() : null }; });
   el.addEventListener('pointermove', e => {
@@ -151,8 +162,8 @@ function gestures(el) {
   el.addEventListener('wheel', e => { e.preventDefault(); if (!world) return; free(); zoom(Math.exp(e.deltaY * .0011), e.clientX, e.clientY); }, { passive: false });
   const step = (z) => {
     if (S.dim === '2d' || !world) { if (z === 'home') plan2d.home(); else if (z === 'in') plan2d.zoom(.72); else if (z === 'out') plan2d.zoom(1.39); else { const k = plan2d.v.w * .12; plan2d.v.x += z === 'e' ? k : z === 'w' ? -k : 0; plan2d.v.y += z === 's' ? k : z === 'n' ? -k : 0; plan2d.apply(); } return; }
-    if (z === 'home') { stopTour(); return world.fly(world.home()); } const c = { ...world.cam, t: [...world.cam.t] }, s = c.d * .16, mv = (a, b) => { c.t[0] += a * Math.cos(c.yaw) + b * Math.sin(c.yaw); c.t[2] += -a * Math.sin(c.yaw) + b * Math.cos(c.yaw); }; stopTour();
-    ({ in: () => c.d *= .72, out: () => c.d *= 1.39, left: () => c.yaw -= .45, right: () => c.yaw += .45, n: () => mv(0, -s), s: () => mv(0, s), e: () => mv(s, 0), w: () => mv(-s, 0) })[z]?.(); clampT(c); world.fly({ ...c, free: true }, 550);
+    if (z === 'home') { stopTour(); return goHome(); } const c = { ...world.cam, t: [...world.cam.t] }, s = c.d * .16, mv = (a, b) => { c.t[0] += a * Math.cos(c.yaw) + b * Math.sin(c.yaw); c.t[2] += -a * Math.sin(c.yaw) + b * Math.cos(c.yaw); }; stopTour();
+    atHome = false; ({ in: () => c.d *= .72, out: () => c.d *= 1.39, left: () => c.yaw -= .45, right: () => c.yaw += .45, n: () => mv(0, -s), s: () => mv(0, s), e: () => mv(s, 0), w: () => mv(-s, 0) })[z]?.(); clampT(c); world.fly({ ...c, free: true }, 550);
   };
   $('#zoom').onclick = e => { const z = e.target.closest('[data-z]')?.dataset.z; if (z) step(z); };
   el.addEventListener('keydown', e => { const z = { ArrowUp: 'n', ArrowDown: 's', ArrowLeft: 'w', ArrowRight: 'e', '+': 'in', '=': 'in', '-': 'out', q: 'left', e: 'right', Home: 'home' }[e.key]; if (z) { e.preventDefault(); step(z); } });
@@ -171,13 +182,14 @@ function movePins() {
 
 /* ---------- story: scroll moves one camera ---------- */
 function storyCam() {
-  if (!world || S.view !== 'story') return; const Y = scrollY + innerHeight * .5, secs = $$('#story [data-cam]'); let i = secs.findIndex(s => s.offsetTop + s.offsetHeight > Y); if (i < 0) i = secs.length - 1;
+  if (S.view !== 'story') return; for (const c of $$('.cap')) { const off = innerHeight - c.getBoundingClientRect().bottom, o = Math.max(0, Math.min(1, 1 - off / 190)); c.style.opacity = o; c.style.visibility = o ? '' : 'hidden'; } // a caption fades as the next one arrives
+  if (!world) return; const Y = scrollY + innerHeight * .5, secs = $$('#story [data-cam]'); let i = secs.findIndex(s => s.offsetTop + s.offsetHeight > Y); if (i < 0) i = secs.length - 1;
   const s = secs[i], k = Math.max(0, Math.min(1, (Y - s.offsetTop) / s.offsetHeight)), [a, b] = CAMS[s.dataset.cam === 'arrive' && isPhone() ? 'arriveTall' : s.dataset.cam], first = i === 0 ? Math.max(0, (k - innerHeight * .5 / s.offsetHeight) / (1 - innerHeight * .5 / s.offsetHeight)) : k;
   const e = reduced() ? 0 : first, m = (x, y) => x + (y - x) * e; let f = { t: a.t.map((v, j) => m(v, b.t[j])), d: m(a.d, b.d), yaw: m(a.yaw, b.yaw), p: m(a.p, b.p) };
   if (!reduced() && k > .82 && i < secs.length - 1) { const n = CAMS[secs[i + 1].dataset.cam][0], u = (k - .82) / .18, w = u * u * (3 - 2 * u) * .5; f = blend(f, n, w); } if (!reduced() && k < .18 && i > 0) { const n = CAMS[secs[i - 1].dataset.cam][1], u = 1 - k / .18, w = u * u * (3 - 2 * u) * .5; f = blend(f, n, w); }
   world.follow = f; const li = { connect: 'dusk', invest: 'night', amenities: 'dusk' }[s.dataset.cam] || 'dusk'; if (S.light !== li) { S.light = li; world.setLight(li); }
   world.mixTo = s.dataset.cam === 'districts' ? 1 : .3;
-  world.shiftTo = isPhone() ? [0, i ? .3 : .3] : [i && !s.classList.contains('end') ? .26 : s.classList.contains('end') ? -.3 : 0, 0];
+  const cap = s.querySelector('.cap.open,.cap,.hero-in > .low'); world.free = [1, 1]; world.shiftTo = [0, body.classList.contains('bare') ? 0 : Math.min(.5, (cap?.classList.contains('open') ? .42 : isPhone() ? .26 : .10))];
 }
 const blend = (a, b, w) => ({ t: a.t.map((v, i) => v + (b.t[i] - v) * w), d: a.d + (b.d - a.d) * w, yaw: a.yaw + (b.yaw - a.yaw) * w, p: a.p + (b.p - a.p) * w });
 addEventListener('scroll', () => { if (S.view !== 'story') return; body.classList.toggle('scrolled', scrollY > innerHeight * .9); storyCam(); running(); }, { passive: true });
@@ -198,7 +210,7 @@ $('#galPlot').onchange = gallery; $('#galLight').onclick = e => { const v = e.ta
 /* ---------- tour and sound ---------- */
 let tour = 0; const TOUR = [{ t: [0, 0, -120], d: 360, yaw: -.5, p: .34 }, { t: [-330, 3, -70], d: 250, yaw: .7, p: .4 }, { t: [-120, 0, 0], d: 230, yaw: .35, p: .3 }, { t: [0, 0, 60], d: 300, yaw: 0, p: .36 }, { t: [318, 3, -80], d: 260, yaw: -.4, p: .36 }];
 function stopTour() { if (!tour) return; clearTimeout(tour); tour = 0; world.auto = 0; $('#tour').setAttribute('aria-pressed', 'false'); }
-$('#tour').onclick = () => { if (tour) return stopTour(); if (!world) return; if (S.sel) select(null); $('#tour').setAttribute('aria-pressed', 'true'); let i = 0; const next = () => { if (i >= TOUR.length) { stopTour(); return world.fly(world.home(), 2600); } world.auto = .025; world.fly(TOUR[i++], 4200); tour = setTimeout(next, 7600); }; next(); };
+$('#tour').onclick = () => { if (tour) return stopTour(); if (!world) return; if (S.sel) select(null); $('#tour').setAttribute('aria-pressed', 'true'); let i = 0; const next = () => { if (i >= TOUR.length) { stopTour(); return goHome(2600); } world.auto = .025; world.fly(TOUR[i++], 4200); tour = setTimeout(next, 7600); }; next(); };
 let ac = null; $('#sound').onclick = () => { // soft surf, made from filtered noise
   const b = $('#sound'), on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); if (!ac) { ac = new AudioContext(); const n = ac.sampleRate * 6, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l = (l + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.2; } const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 620; const g = ac.createGain(); g.gain.value = .16; const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = .11; og.gain.value = .09; o.connect(og).connect(g.gain); s.connect(f).connect(g).connect(ac.destination); s.start(); o.start(); } on ? ac.resume() : ac.suspend(); };
 

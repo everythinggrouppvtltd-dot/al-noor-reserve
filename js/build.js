@@ -30,7 +30,7 @@ const inSite = (x, y, m = 0) => S.site.amenities.some(a => a.w && Math.hypot(x -
 export function terrain(step) {
   const span = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
   const xs = [-9000, -5000, -3000, -2000, ...span(-1500, -640, 14), ...span(-560, 560, Math.round(1120 / step)), ...span(640, 1500, 14), 2000, 3000, 5000, 9000];
-  const zs = [-420, ...span(-340, 160, Math.round(500 / step)), 230, 300, 380, 600, 1200, 3000, 9000], v = [], nx = xs.length, nz = zs.length, idx = [];
+  const zs = [-9000, -2000, -420, ...span(-340, 160, Math.round(500 / step)), 230, 300, 380, 600, 1200, 3000, 9000], v = [], nx = xs.length, nz = zs.length, idx = [];
   for (const z of zs) for (const x of xs) { const near = z < 120 && Math.abs(x) < 1600; v.push(x, near ? waterDist(x, z)[1] : z < -250 ? -3.4 : 0, z); }
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; idx.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1); }
   return { v: new Float32Array(v), i: new Uint32Array(idx) };

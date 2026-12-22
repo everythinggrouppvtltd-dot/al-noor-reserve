@@ -54,6 +54,13 @@ Link previews work best with a full address. In `index.html`, change `assets/og.
 
 `?cur=INR` and `?units=m2` go before the `#`. "Copy link" adds them for you.
 
+## Keeping the view clear
+
+- **Filters** open from one button. What is active shows as small chips that can be removed one at a time.
+- **A plot opens as a slim bar.** "Details" opens a 316 px side panel with tabs, and the arrows icon shows everything. The browser remembers the size last used.
+- **Hide text** (the eye button, or the H key) leaves only the scene. Press H or Esc to bring it back. The button beside it is full screen.
+- The camera always centres the plot in whatever space is free.
+
 ## How the 3D world is made
 
 There are no 3D model files, photos or downloads. When the page opens it reads `plots.json` and makes everything in code:

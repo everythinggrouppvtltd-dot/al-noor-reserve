@@ -159,12 +159,12 @@ void main(){vec4 q=uInv*vec4(vUv*2.-1.,1.,1.);vec3 d=normalize(q.xyz/q.w-uEye);v
 
 export const plotVS = `layout(location=0) in vec3 aPos;layout(location=3) in vec3 iPos;layout(location=4) in vec3 iScl;layout(location=5) in float iRot;layout(location=6) in vec3 iCol;layout(location=7) in float iMat;layout(location=8) in vec4 iP;layout(location=9) in float iFlip;
 uniform mat4 uVP;out vec2 vP,vS;out vec3 vC,vW;flat out float vI,vF;flat out vec4 vQ;void main(){vec2 l=aPos.xz*iScl.xz;float c=cos(iRot),s=sin(iRot);vW=iPos+vec3(l.x*c-l.y*s,0.,l.x*s+l.y*c);vP=l;vS=iScl.xz;vC=iCol;vI=iMat;vQ=iP;vF=iFlip;gl_Position=uVP*vec4(vW,1.);}`;
-export const plotFS = `${COMMON}in vec2 vP,vS;in vec3 vC,vW;flat in float vI,vF;flat in vec4 vQ;uniform sampler2D uAtlas;uniform float uMix;out vec4 o;
+export const plotFS = `${COMMON}in vec2 vP,vS;in vec3 vC,vW;flat in float vI,vF;flat in vec4 vQ;uniform sampler2D uAtlas;uniform float uMix,uXray;out vec4 o;
 void main(){vec2 q=vS*.5-abs(vP);float e=min(q.x,q.y),aa=max(fwidth(vP.x),fwidth(vP.y));float bw=max(.42,1.25*aa)*(1.+vQ.y);float b=1.-smoothstep(bw-aa*.7,bw+aa*.7,e);
  float dim=vQ.x,hi=vQ.y,pulse=vQ.z,hat=vQ.w;float k=mix(.55,1.35,uNight);
  float fill=(.46+.30*exp(-e*.4))*dim;if(hat>.5)fill*=.62+.38*smoothstep(.4,.6,fract((vP.x+vP.y)*.32));if(hat>1.5)fill*=.7;
- fill+=pulse*.13*(.5+.5*sin(uTime*1.4+vI*.7))*dim;fill+=hi*.16;
- float al=clamp(max(b*mix(.12,.95,dim),fill),0.,1.)*uMix;vec3 c=mix(vC,vec3(1.,.93,.78),clamp(hi*b,0.,1.));vec3 lit=c*c*1.25*(uSunC*.30+uAmb*.4+k*.62)*(1.+b*(.9+hi*1.6));
+ fill+=pulse*.13*(.5+.5*sin(uTime*1.4+vI*.7))*dim;fill=mix(fill+hi*.16,.13,step(.95,hi));
+ float al=clamp(max(b*mix(.12,.95,dim),fill),0.,1.)*uMix;if(uXray>.5)al*=1.-step(.95,hi);vec3 c=mix(vC,vec3(1.,.93,.78),clamp(hi*b,0.,1.));vec3 lit=c*c*1.25*(uSunC*.30+uAmb*.4+k*.62)*(1.+b*(.9+hi*1.6));
  float tw=min(vS.x*.84,17.5),th=tw*.25;vec2 tp=vP;float fy=vF>0.?1.:-1.;float side=abs(vF)>1.5?-1.:1.;vec2 c0=vec2(0.,fy*(vS.y*.5-th*.62-1.1));vec2 u=(tp-c0)*side/vec2(tw,th)+.5;
  if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){float col=mod(vI,8.),row=floor(vI/8.);float t=texture(uAtlas,vec2((col+u.x)/8.,(row+u.y)/16.)).r*mix(.25,1.,dim)*smoothstep(.2,1.,uMix);lit=mix(lit,vec3(1.,.97,.9)*(.5+k*.75),t);al=max(al,t);}
  o=vec4(lit*al,al);}`;

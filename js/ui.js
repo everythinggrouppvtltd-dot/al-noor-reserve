@@ -4,7 +4,7 @@ import { S, t, L, esc, iso, $, $$, num, money, moneyRaw, short, area, perArea, p
 import { plotDrawing, massing, sunPath, sunText } from './draw.js';
 import { planMarkup, HOME } from './plan2d.js';
 
-export const hooks = { world: () => null, select() {}, go() {}, ghost() {} };
+export const hooks = { world: () => null, select() {}, layout() {}, ghost() {} };
 let sort = { k: 'id', d: 1 };
 const color = s => S.cfg.statusColors[s];
 export const statusTag = s => `<span class="stat st-${s}"><i class="dot" style="--c:${color(s)}"></i>${t(s)}</span>`;
@@ -34,17 +34,21 @@ export function renderFilters() {
   ${group('use', 'Use', C.uniq('use'))}${group('view', 'View', C.uniq('view'))}${group('condition', 'Condition', C.CONDITIONS)}
   <fieldset><legend>${t('Position')}</legend><label class="chip"><input type="checkbox" data-f="corner" ${f.corner ? 'checked' : ''}><span>${t('Corner plots only')}</span></label></fieldset></div>
   <div class="f-foot"><button class="btn" data-act="clear">${t('Clear all')}</button><button class="btn" data-act="share">${t('Copy link')}</button><button class="btn" data-act="pricelist">${t('Price list')}</button><button class="btn" data-act="csv">${t('CSV export')}</button></div>`;
-  $('.x', box).hidden = !C.isPhone();
   if (keep) $('.f-body', box).scrollTop = keep; if (fk) $(fk, box)?.focus({ preventScroll: true });
   renderCount();
 }
 const fmtPrice = v => `<bdi>${short(v[0])} – ${short(v[1]).replace(/^\w+ /, '')}</bdi>`;
 const fmtSize = v => `<bdi>${v.map(x => num(S.units === 'm2' ? x / 10.7639 : x)).join(' – ')}</bdi> ${C.unit()}`;
+export function renderChips() { // active filters, each removable on its own
+  const f = S.filters, o = []; for (const k of C.LISTS) for (const v of f[k] || []) o.push([k, v, k === 'district' ? L(district(v)) : t(v)]);
+  if (f.corner) o.push(['corner', '', t('Corner plots only')]); if (f.price) o.push(['price', '', f.price.map(v => short(v)).join(' – ').replace(/ – \w+ /, ' – ')]); if (f.size) o.push(['size', '', f.size.map(v => num(S.units === 'm2' ? v / 10.7639 : v)).join(' – ') + ' ' + C.unit()]); if (f.ids) o.push(['ids', '', t('Hand-picked plots')]);
+  $('#chips').innerHTML = o.map(([k, v, l]) => `<button data-act="unfilter" data-k="${k}" data-v="${esc(v)}" aria-label="${esc(t('Remove filter: {f}', { f: l }))}"><bdi>${esc(l)}</bdi> ×</button>`).join('') + (o.length > 1 ? `<button data-act="clear">${t('Clear all')}</button>` : '');
+}
 export const countText = n => n === 1 ? t('1 plot matches') : t('{n} plots match', { n });
 export function renderCount() {
   const r = C.result(), n = r.length;
   if ($('#count')) $('#count').textContent = countText(n);
-  $('#openFilters b').textContent = n; $('#live').textContent = countText(n);
+  renderChips(); $('#openFilters b').textContent = n; $('#live').textContent = countText(n);
   $('#legend').innerHTML = C.STATUSES.map(s => `<span class="st-${s}"><i class="dot" style="--c:${color(s)}"></i>${t(s)} <b>${r.filter(p => p.status === s).length}</b></span>`).join('');
   $('#favn').textContent = S.shortlist.length;
 }
@@ -102,35 +106,51 @@ const spec = p => [
 ];
 const dl = (p, cls = 'spec') => `<dl class="${cls}">${spec(p).map(([k, v, x]) => `<div><dt>${t(k)}</dt><dd class="${x ? 'tx' : ''}">${v}</dd></div>`).join('')}</dl>`;
 
-export function renderPanel(first) {
-  const box = $('#panel'), p = S.byId.get(S.sel);
-  document.body.classList.toggle('has-panel', !!p);
-  if (!p) { box.hidden = true; box.classList.remove('full'); return; }
-  if (planFor !== p.id) { plan = { ...p.payment_plan }; planFor = p.id; storeys = p.storeys; }
-  const top = $('.p-body', box)?.scrollTop || 0; box.hidden = false; box.dataset.id = p.id;
-  const st = stage(p);
-  box.innerHTML = `<button class="grab" aria-label="${t('Expand or collapse')}"></button><div class="p-head"><div><h2 class="pid" id="pid" tabindex="-1"><bdi>${p.id}</bdi></h2><p>${esc(L(district(p.district)))}, ${t(p.view)}</p></div>${heart(p)}<button class="x" data-act="closepanel" aria-label="${t('Close')}">×</button></div>
-  <div class="p-body"><div class="price"><span class="num" id="pprice">${iso(money(p.price_aed))}</span>${statusTag(p.status)}<span class="num">${iso(perArea(p) + ' ' + perUnit())}</span></div>
+/* Three sizes: 's' a slim bar, 'm' a side panel with tabs, 'l' everything at once. The choice is remembered. */
+let size = ['s', 'm', 'l'].includes(C.store.get('panel', 's')) ? C.store.get('panel', 's') : 's', tab = 'overview';
+export const panelSize = () => size;
+export function setSize(z) { if (z === size && S.sel) return; size = z; C.store.set('panel', z); renderPanel(true); hooks.layout(); }
+const TABS = { overview: 'Overview', build: 'Build', payment: 'Payment', location: 'Location' };
+export function distances(p) { // on foot, along streets: about a quarter longer than the straight line
+  const A = Object.fromEntries(S.site.amenities.map(a => [a.id, a])), far = a => Math.max(40, Math.round(Math.hypot(a.x - p.geo.x, a.y - p.geo.y) * 1.28 / 10) * 10);
+  return [['Clubhouse', p.clubhouse_m], ['Beach', p.beach_m], ...['marina', 'park', 'school', 'mosque'].filter(k => A[k]).map(k => [A[k].name, far(A[k])])];
+}
+export function walkList(p) { const l = distances(p), mx = Math.max(...l.map(x => x[1])); return l.map(([n, m]) => `<li><span>${t(n)}</span><i style="--w:${Math.max(3, m / mx * 100)}%"></i><span class="num">${t('{n} min', { n: walk(m) })}</span></li>`).join(''); }
+const SECT = {
+  overview: p => `<div class="price"><span class="num" id="pprice">${iso(money(p.price_aed))}</span>${statusTag(p.status)}<span class="num">${iso(perArea(p) + ' ' + perUnit())}</span></div>
   ${p.status !== 'Available' ? `<p class="fine">${t(p.status === 'Sold' ? 'This plot is sold.' : 'This plot is reserved and may come back.')} <button class="btn" data-act="similar">${t('Show similar available plots')}</button></p>` : ''}
   <ul class="hl">${p.highlights.map(h => `<li>${t(h)}</li>`).join('')}</ul>
   <div class="acts"><button class="btn" data-act="share">${t('Copy link')}</button><button class="btn" data-act="cmp" data-id="${p.id}" aria-pressed="${S.compare.includes(p.id)}">${t('Compare')}</button><button class="btn" data-act="sheet">${t('Plot sheet')}</button><button class="btn" data-act="callback">${t('Call me back')}</button></div>
-  <section>${dl(p)}</section>
-  <section><h3>${t('Plot drawing')}</h3>${plotDrawing(p)}<p class="fine">${t('Dashed line: setbacks. Filled area: largest building footprint.')}</p></section>
-  <section id="mass"></section>
-  <section><h3>${t('Sun and orientation')}</h3>${sunPath(p)}<p class="fine">${sunText(p)} ${t('The thick edge is the road side.')}</p></section>
-  <section id="calc"></section>
-  <section><h3>${t('Condition and handover')}</h3><ol class="tl">${STAGES.map((s, i) => `<li class="${i < st ? 'done' : i === st ? 'now' : ''}"><b>${t(s)}</b>${i < st ? t('Done') : i === st ? (st === 3 ? t('Ready now') : p.condition === 'Vacant & serviced' ? t('Ready to build') : t('Now')) : i === 3 ? iso(p.handover) : ''}</li>`).join('')}</ol></section>
-  ${hooks.world() ? `<section><h3>${t('Views from this plot')}</h3><div class="views" id="pviews"><button class="btn" data-act="views">${t('Show the views')}</button></div></section>` : ''}
-  <p class="fine">${esc(L(S.cfg, 'disclaimer'))}</p></div>
-  <div class="p-foot"><button class="btn gold" data-act="enquire">${t('Enquire')}</button><button class="btn" data-act="visit">${t('Book a site visit')}</button></div>`;
-  renderMass(); renderCalc();
-  if (first) $('#pid').focus({ preventScroll: true }); else $('.p-body', box).scrollTop = top;
+  <section>${dl(p)}</section>`,
+  build: p => `<section id="mass"></section><section><h3>${t('Plot drawing')}</h3>${plotDrawing(p)}<p class="fine">${t('Dashed line: setbacks. Filled area: largest building footprint.')}</p></section>
+  <section><h3>${t('Sun and orientation')}</h3>${sunPath(p)}<p class="fine">${sunText(p)} ${t('The thick edge is the road side.')}</p></section>`,
+  payment: p => { const st = stage(p); return `<section id="calc"></section><section><h3>${t('Condition and handover')}</h3><ol class="tl">${STAGES.map((s, i) => `<li class="${i < st ? 'done' : i === st ? 'now' : ''}"><b>${t(s)}</b>${i < st ? t('Done') : i === st ? (st === 3 ? t('Ready now') : p.condition === 'Vacant & serviced' ? t('Ready to build') : t('Now')) : i === 3 ? iso(p.handover) : ''}</li>`).join('')}</ol></section>`; },
+  location: p => `<section><h3>${t('On foot from this plot')}</h3><ul class="walks">${walkList(p)}</ul></section>
+  ${hooks.world() ? `<section><h3>${t('Views from this plot')}</h3><div class="views" id="pviews"><button class="btn" data-act="views">${t('Show the views')}</button></div></section>` : ''}`
+};
+export function renderPanel(first) {
+  const box = $('#panel'), p = S.byId.get(S.sel);
+  document.body.classList.toggle('has-panel', !!p); document.body.dataset.panel = p ? size : '';
+  if (!p) { box.hidden = true; return; }
+  if (planFor !== p.id) { plan = { ...p.payment_plan }; planFor = p.id; storeys = p.storeys; tab = 'overview'; }
+  const top = $('.p-body', box)?.scrollTop || 0, was = box.dataset.id + box.dataset.size + box.dataset.tab; box.hidden = false; Object.assign(box.dataset, { id: p.id, size, tab }); const same = was === p.id + size + tab;
+  const close = `<button class="x" data-act="closepanel" aria-label="${t('Close')}">×</button>`, sz = (z, label, d) => `<button class="x sz" data-size="${z}" aria-label="${t(label)}" title="${t(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`;
+  if (size === 's') box.innerHTML = `<h2 class="pid" id="pid" tabindex="-1"><bdi>${p.id}</bdi></h2><span class="b-st">${statusTag(p.status)}</span><span class="num b-pr" id="pprice">${iso(money(p.price_aed))}</span><span class="b-sz">${iso(area(p))}<small>${esc(L(district(p.district)))}</small></span>${heart(p)}<button class="btn" data-size="m">${t('Details')}</button><button class="btn gold" data-act="enquire">${t('Enquire')}</button>${close}`;
+  else {
+    box.innerHTML = `<button class="grab" aria-label="${t('Drag down for a smaller view')}"></button><div class="p-head"><div><h2 class="pid" id="pid" tabindex="-1"><bdi>${p.id}</bdi></h2><p>${esc(L(district(p.district)))}, ${t(p.view)}</p></div><div class="p-ctl">${heart(p)}${sz('s', 'Show only the short bar', 'M5 17h14')}${size === 'm' ? sz('l', 'Show everything', 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7') : sz('m', 'Back to the side panel', 'M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7')}${close}</div></div>
+    ${size === 'm' ? `<div class="tabs" role="tablist">${Object.entries(TABS).map(([k, n]) => `<button role="tab" id="tab-${k}" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}" aria-controls="ptab">${t(n)}</button>`).join('')}</div>` : ''}
+    <div class="p-body" ${size === 'm' ? `id="ptab" role="tabpanel" aria-labelledby="tab-${tab}"` : ''}>${size === 'm' ? SECT[tab](p) : Object.keys(TABS).map(k => `<div class="col">${SECT[k](p)}</div>`).join('')}<p class="fine">${esc(L(S.cfg, 'disclaimer'))}</p></div>
+    <div class="p-foot"><button class="btn gold" data-act="enquire">${t('Enquire')}</button><button class="btn" data-act="visit">${t('Book a site visit')}</button></div>`;
+    renderMass(); renderCalc();
+  }
+  if (first) $('#pid').focus({ preventScroll: true }); else if (same && $('.p-body', box)) $('.p-body', box).scrollTop = top;
 }
 function renderMass() {
-  const p = S.byId.get(S.sel), g = Math.round((S.units === 'm2' ? p.max_gfa_m2 : p.max_gfa_sqft) * storeys / p.storeys);
+  if (!$('#mass')) return; const p = S.byId.get(S.sel), g = Math.round((S.units === 'm2' ? p.max_gfa_m2 : p.max_gfa_sqft) * storeys / p.storeys);
   $('#mass').innerHTML = `<h3>${t('What you can build')}</h3><div class="storeys" role="group" aria-label="${t('Storeys')}">${Array.from({ length: p.storeys }, (_, i) => `<button class="btn" data-st="${i + 1}" aria-pressed="${storeys === i + 1}" dir="ltr">${i ? 'G+' + i : 'G'}</button>`).join('')}</div>${massing(p, storeys)}<p class="fine">${t('Up to {g} of floor area at this height. Indicative volume, subject to approval.', { g: `${iso(num(g))} ${C.unit()}` })}</p>`;
 }
 function renderCalc(keep) {
+  if (!$('#calc')) return;
   const p = S.byId.get(S.sel), { total, rows } = C.schedule(p, plan), names = { booking: 'Booking', construction: 'Construction', handover: 'Handover' };
   const table = `<table class="sched"><tbody>${rows.map(r => `<tr><td class="tx">${t(r.label, { n: r.n })}</td><td class="tx">${iso(C.monthYear(r.date))}</td><td class="r" data-amt="${r.amount}">${iso(num(r.amount))}</td></tr>`).join('')}</tbody><tfoot><tr><td class="tx">${t('Total')}</td><td>${plan.booking + plan.construction + plan.handover}%</td><td class="r" id="ctotal" data-total="${total}">${iso(moneyRaw(rows.reduce((a, r) => a + r.amount, 0)))}</td></tr></tfoot></table>`;
   if (keep) { $('#csched').innerHTML = table; for (const k in plan) for (const n of $$(`[data-c=${k}]`)) if (n !== keep) n.value = plan[k]; return; }
@@ -144,13 +164,16 @@ export function setPlan(k, v) { // the other two give way so the plan always tot
 $('#panel').addEventListener('input', e => { const k = e.target.dataset.c; if (k) { setPlan(k, +e.target.value); renderCalc(e.target); } });
 $('#panel').addEventListener('change', e => { if (e.target.dataset.c) e.target.value = plan[e.target.dataset.c]; });
 $('#panel').addEventListener('click', e => { const n = e.target.closest('[data-st]'); if (n) { storeys = +n.dataset.st; renderMass(); $(`[data-st="${storeys}"]`).focus(); hooks.ghost(S.byId.get(S.sel), storeys); } });
-{ // bottom sheet handle: drag or tap
-  let y = null; const box = $('#panel');
-  box.addEventListener('pointerdown', e => { if (e.target.closest('.grab')) { y = e.clientY; e.target.setPointerCapture(e.pointerId); } });
-  box.addEventListener('pointerup', e => { if (y == null) return; const d = e.clientY - y; y = null; if (d > 60 && !box.classList.contains('full')) document.dispatchEvent(new CustomEvent('closepanel')); else if (d > 30) box.classList.remove('full'); else if (d < -30) box.classList.add('full'); else box.classList.toggle('full'); });
+$('#panel').addEventListener('click', e => { const z = e.target.closest('[data-size]'), b = e.target.closest('[data-tab]'); if (z && z !== $('#panel')) setSize(z.dataset.size); else if (b && b !== $('#panel')) { tab = b.dataset.tab; renderPanel(); $('#tab-' + tab).focus(); } });
+{ // phone: drag the handle up for more, down for less
+  let y = null; const box = $('#panel'), step = d => { const o = ['s', 'm', 'l'], i = o.indexOf(size) + d; if (i < 0) document.dispatchEvent(new CustomEvent('closepanel')); else if (o[i]) setSize(o[i]); };
+  box.addEventListener('pointerdown', e => { if (e.target.closest('.grab') || size === 's' && C.isPhone() && !e.target.closest('button')) { y = e.clientY; try { box.setPointerCapture(e.pointerId); } catch { } } });
+  box.addEventListener('pointerup', e => { if (y == null) return; const d = e.clientY - y; y = null; if (d > 30) step(-1); else if (d < -30) step(1); else if (size === 's') setSize('m'); });
+  box.addEventListener('pointercancel', () => { y = null; });
   box.addEventListener('keydown', e => {
-    if (e.target.closest('.grab') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); box.classList.toggle('full'); }
-    if (e.key === 'Tab' && C.isPhone()) trap(e, box);
+    if (e.target.closest('.grab') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); step(-1); }
+    if (e.target.dataset.tab && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) { e.preventDefault(); const k = Object.keys(TABS), i = k.indexOf(tab); tab = e.key === 'Home' ? k[0] : e.key === 'End' ? k.at(-1) : k[(i + (e.key === 'ArrowRight' ? 1 : k.length - 1)) % k.length]; renderPanel(); $('#tab-' + tab).focus(); }
+    if (e.key === 'Tab' && C.isPhone() && size === 'l') trap(e, box);
   });
 }
 export function trap(e, box) {

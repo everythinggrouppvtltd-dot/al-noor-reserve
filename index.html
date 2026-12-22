@@ -33,11 +33,14 @@
     <button data-go="plan" data-t>Masterplan</button>
     <button data-go="list" data-t>Plot list</button>
     <button data-act="shortlist"><span data-t>Shortlist</span> <b id="favn">0</b></button>
+    <button class="ph" data-act="bare" data-t>Hide text</button>
+    <button class="ph" data-act="full" data-t>Full screen</button>
   </nav>
   <div class="prefs">
     <select id="cur" aria-label="Currency" data-aria><option>AED</option><option>USD</option><option>INR</option></select>
     <select id="units" aria-label="Area units" data-aria><option value="sqft">sq ft</option><option value="m2">m²</option></select>
   </div>
+  <div class="icons"><button data-act="bare" aria-label="Hide text" title="Hide text (H)" data-aria><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z"/></svg></button><button data-act="full" aria-label="Full screen" title="Full screen" data-aria><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
   <button class="btn gold sm" data-act="enquire" data-t>Enquire</button>
   <button id="menu" aria-label="Menu" data-aria aria-expanded="false" aria-controls="nav"><i></i><i></i></button>
 </header>
@@ -46,44 +49,62 @@
   <section class="hero" data-cam="arrive">
     <div class="hero-in">
       <h1 data-brand>Al Noor Reserve</h1>
-      <p class="lede" data-t>Sixty plots drawn around a crescent bay, a lagoon and a marina. Pick one, see what you can build on it, and send it to a client.</p>
+      <p class="lede" data-t>Sixty plots around a crescent bay. Pick one and see what you can build on it.</p>
       <div class="row"><button class="btn gold" data-go="plan" data-t>Open the masterplan</button><button class="btn" data-act="available"><span id="availn"></span></button></div>
       <p class="fine" data-disclaimer></p>
     </div>
   </section>
 
-  <section class="chap" data-cam="water"><div class="card">
+  <section class="chap" data-cam="water"><div class="cap"><div class="cap-in">
     <h2 data-t>Every street bends toward the water</h2>
-    <p data-t>The rows follow the curve of the bay, so the sea stays in view from the beach road back to the park. The lagoon sits to one side, sheltered, with the clubhouse on its own island.</p>
-    <dl class="facts"><div><dd data-count="water"></dd><dt data-t>plots on the lagoon or marina edge</dt></div><div><dd data-count="beach"></dd><dt data-t>plots within a two-minute walk of the beach</dt></div></dl>
-    <small data-t>Demo figures, counted from the demo plot data.</small>
-  </div></section>
+    <p class="one" data-t>The rows follow the curve of the bay, so the sea stays in view.</p>
+    <button class="more" data-act="more" aria-expanded="false" data-t>Read more</button>
+    <div class="rest" hidden>
+      <p data-t>You can see it from the beach road all the way back to the park. The lagoon sits to one side, sheltered, with the clubhouse on its own island.</p>
+      <dl class="facts"><div><dd data-count="water"></dd><dt data-t>plots on the lagoon or marina edge</dt></div><div><dd data-count="beach"></dd><dt data-t>plots within a two-minute walk of the beach</dt></div></dl>
+      <small data-t>Demo figures, counted from the demo plot data.</small>
+    </div>
+  </div></div></section>
 
-  <section class="chap end" data-cam="districts"><div class="card wide">
+  <section class="chap" data-cam="districts"><div class="cap"><div class="cap-in">
     <h2 data-t>Four districts, four ways to build</h2>
-    <div id="districts"></div>
-  </div></section>
+    <p class="one" data-t>Villas on the lagoon or by the beach, townhouses by the gardens, shops on the marina.</p>
+    <button class="more" data-act="more" aria-expanded="false" data-t>Read more</button>
+    <div class="rest" hidden>
+      <div id="districts"></div>
+    </div>
+  </div></div></section>
 
-  <section class="chap" data-cam="amenities"><div class="card">
+  <section class="chap" data-cam="amenities"><div class="cap"><div class="cap-in">
     <h2 data-t>The clubhouse, the sand, the long park</h2>
-    <p data-t>Choose any plot and see how far it is on foot. Distances follow the streets, at an easy 80 metres a minute.</p>
-    <label class="field"><span data-t>Walking from</span><select id="walkPlot"></select></label>
-    <ul id="walks" class="walks"></ul>
-    <small data-t>Demo distances. School and mosque are reserved sites, not finished buildings.</small>
-  </div></section>
+    <p class="one" data-t>Choose any plot and see how far each one is on foot.</p>
+    <button class="more" data-act="more" aria-expanded="false" data-t>Read more</button>
+    <div class="rest" hidden>
+      <label class="field"><span data-t>Walking from</span><select id="walkPlot"></select></label>
+      <ul id="walks" class="walks"></ul>
+      <small data-t>Demo distances, along the streets at an easy 80 metres a minute. School and mosque are reserved sites, not finished buildings.</small>
+    </div>
+  </div></div></section>
 
-  <section class="chap end" data-cam="connect"><div class="card wide">
+  <section class="chap" data-cam="connect"><div class="cap"><div class="cap-in">
     <h2 data-t>Twenty-odd minutes from the city</h2>
-    <div id="location"></div>
-    <small data-t>Stylised map, not to scale. Drive times are illustrative and vary with traffic.</small>
-  </div></section>
+    <p class="one" data-t>Dubai Marina, Downtown and the airport by car.</p>
+    <button class="more" data-act="more" aria-expanded="false" data-t>Read more</button>
+    <div class="rest" hidden>
+      <div id="location"></div>
+      <small data-t>Stylised map, not to scale. Drive times are illustrative and vary with traffic.</small>
+    </div>
+  </div></div></section>
 
-  <section class="chap" data-cam="invest"><div class="card">
+  <section class="chap" data-cam="invest"><div class="cap"><div class="cap-in">
     <h2 data-t>What the numbers look like</h2>
-    <p data-t>Entry prices, rates and availability come straight from the same plot data as the map.</p>
-    <dl class="facts"><div><dd data-count="from"></dd><dt data-t>lowest available price</dt></div><div><dd data-count="avg"></dd><dt id="avgLabel"></dt></div><div><dd data-count="avail"></dd><dt data-t>plots available now</dt></div></dl>
-    <small data-t>Illustrative demo figures, not financial advice.</small>
-  </div></section>
+    <p class="one" data-t>Prices and availability, straight from the same data as the map.</p>
+    <button class="more" data-act="more" aria-expanded="false" data-t>Read more</button>
+    <div class="rest" hidden>
+      <dl class="facts"><div><dd data-count="from"></dd><dt data-t>lowest available price</dt></div><div><dd data-count="avg"></dd><dt id="avgLabel"></dt></div><div><dd data-count="avail"></dd><dt data-t>plots available now</dt></div></dl>
+      <small data-t>Illustrative demo figures, not financial advice.</small>
+    </div>
+  </div></div></section>
 
   <section class="solid" id="gallery">
     <div class="wrap"><div class="gal-head"><h2 data-t>Stand on the plot before you buy it</h2>
@@ -118,19 +139,22 @@
   <div id="pins" aria-hidden="true"></div>
   <aside id="filters" aria-label="Search and filters" data-aria></aside>
   <section id="list" aria-label="Plot list" data-aria hidden></section>
-  <div id="maptools">
+  <div id="maptools" role="toolbar" aria-label="Map controls" data-aria>
     <div class="seg" id="pane" role="group" aria-label="View" data-aria><button data-v="map" data-t>Map</button><button data-v="list" data-t>List</button></div>
     <div class="seg" id="dim" role="group" aria-label="Map type" data-aria><button data-v="3d">3D</button><button data-v="2d">2D</button></div>
     <div class="seg" id="light" role="group" aria-label="Light" data-aria><button data-v="day" data-t>Day</button><button data-v="dusk" data-t>Dusk</button><button data-v="night" data-t>Night</button></div>
+    <button class="ico" id="lightc" aria-label="Change the light" data-aria></button>
     <button class="ico" id="tour" aria-pressed="false" data-t>Tour</button>
     <button class="ico" id="sound" aria-pressed="false" data-t>Sound</button>
   </div>
   <div id="zoom"><button aria-label="Zoom in" data-aria data-z="in">+</button><button aria-label="Zoom out" data-aria data-z="out">−</button><button aria-label="Rotate left" data-aria data-z="left">⟲</button><button aria-label="Rotate right" data-aria data-z="right">⟳</button><button aria-label="Show the whole plan" data-aria data-z="home">⌂</button></div>
   <div id="legend"></div>
-  <div id="mbar"><button class="btn" id="openFilters"><span data-t>Filters</span> <b></b></button><button class="btn gold" data-act="enquire" data-t>Enquire</button></div>
+  <div id="chips" aria-label="Active filters" data-aria></div>
+  <div id="mbar"><button class="btn" id="openFilters" aria-expanded="false" aria-controls="filters"><span data-t>Filters</span> <b></b></button><button class="btn gold" data-act="enquire" data-t>Enquire</button></div>
   <div id="cmpbar" hidden></div>
 </main>
 <div id="tip" role="presentation" hidden></div>
+<button id="showText" class="btn" data-act="bare" hidden data-t>Show text</button>
 <aside id="panel" aria-labelledby="pid" hidden></aside>
 <dialog id="dlg" aria-labelledby="dlgt"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>

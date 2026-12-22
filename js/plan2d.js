@@ -64,15 +64,12 @@ export class Plan2D {
     const px = (cx - r.left - r.width / 2) * s, py = (cy - r.top - r.height / 2) * s, mx = this.v.x + this.v.w / 2 + px, my = this.v.y + this.v.h / 2 + py;
     this.atHome = false; this.v.w *= q; this.v.h *= q; this.v.x = mx - px * q - this.v.w / 2; this.v.y = my - py * q - this.v.h / 2; this.apply();
   }
-  homeView() { // fit the whole site into the part of the screen the filter panel leaves free
-    const r = this.svg.getBoundingClientRect(), side = innerWidth > 820 ? 324 : 0, bar = innerWidth > 820 ? 60 : 0, k = Math.max(HOME.w / (r.width - side), HOME.h / (r.height - bar)) * (side ? 1 : .8), w = r.width * k, h = r.height * k;
-    return { x: HOME.x + HOME.w / 2 - w / 2 - side * k / 2, y: HOME.y + HOME.h / 2 - h / 2 - bar * k / 2, w, h };
+  frame(cx, cy, w, h) { // a view that puts plan point (cx, cy) in the middle of the free space, with w × h metres visible there
+    const r = this.svg.getBoundingClientRect(), i = this.inset || { l: 0, r: 0, t: 0, b: 0 }, fw = Math.max(80, r.width - i.l - i.r), fh = Math.max(80, r.height - i.t - i.b), k = r.width ? Math.max(w / fw, h / fh) : 1; return { x: cx - (i.l + fw / 2) * k, y: cy - (i.t + fh / 2) * k, w: r.width * k || 1050, h: r.height * k || 560 };
   }
+  homeView() { const q = innerWidth > 820 ? 1 : .8; return this.frame(HOME.x + HOME.w / 2, HOME.y + HOME.h / 2, HOME.w * q, HOME.h * q); }
   home() { this.fly(this.homeView()); this.atHome = true; }
-  focus(p, inset) { // keep the plot clear of the open panel
-    const r = this.svg.getBoundingClientRect(), w = 330, h = w * .55, k = r.width ? Math.max(w / r.width, h / r.height) : 0;
-    this.fly({ x: p.geo.x - w / 2 + (inset?.x || 0) * k / 2, y: p.geo.y - h / 2 + (inset?.y || 0) * k / 2, w, h });
-  }
+  focus(p) { this.fly(this.frame(p.geo.x, p.geo.y, 210, 130)); }
   fly(to) {
     this.atHome = false; cancelAnimationFrame(this.raf); if (reduced() || document.hidden) { this.v = to; return this.apply(); }
     const a = { ...this.v }, t0 = performance.now();
