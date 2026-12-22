@@ -228,7 +228,7 @@ function fpsMeter() { const n = document.createElement('div'); n.id = 'fps'; doc
 /* ---------- start ---------- */
 async function start3d() {
   if (q.get('3d') === '0') return; const { World, CAMS: K } = await import('./world.js'); if (!World.supported()) return; CAMS = K; try { await document.fonts.load('25px "DM Mono"'); } catch { }
-  await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); const w = new World($('#gl'), isPhone() || (navigator.deviceMemory || 8) < 4); if (q.has('fixed')) w.fixed = true;
+  await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); const small = isPhone() || (navigator.deviceMemory || 8) < 4, w = new World($('#gl'), small, await World.load(small)); if (q.has('fixed')) w.fixed = true;
   w.after = movePins; w.lost = () => { world = null; to2d(); }; w.slow = () => { if (S.view === 'plan') { S.dim = '2d'; sync(); UI.toast(t('Switched to the 2D plan to keep things quick. Use 3D to switch back.')); } };
   world = w; w.setLight(S.light, true);
 }

@@ -1,9 +1,15 @@
-/* Every texture is made here, in code: tiling materials on the GPU, leaves and masks on a canvas. */
+/* Textures. Photographed surfaces, rooms, skies and plants come from assets/tex (generated pictures, prepared as small sheets);
+   rubble, concrete, bark and the masks are still made in code. */
 import { program } from './gl.js';
 import { FULL } from './shaders.js';
 
 /* ---------- tiling materials: rgb = colour variation around 0.5, a = height ---------- */
-export const LAYERS = 13;
+export const LAYERS = 15;
+/* pictures are decoded before the scene starts; phones get the half-size sheets */
+export async function pictures(lo) { const g = async n => { const i = new Image(); i.src = `assets/tex/${n}${lo ? '-s' : ''}.webp`; await i.decode(); return i; }, [mat, rooms, sky, leaf] = await Promise.all(['mat', 'rooms', 'sky', 'leaf'].map(g)); return { mat, rooms, sky, leaf }; }
+/* cell in the surface sheet -> material layer, with the average colour that gets divided out */
+const PHOTO = [[0, .092, .093, .091], [1, .738, .658, .559], [2, .669, .472, .278], [3, .100, .157, .041], [4, .364, .261, .154], [14, .712, .624, .519], [6, .221, .101, .049], [7, .786, .754, .667], [11, .339, .336, .314], [12, .060, .137, .028], [13, .430, .361, .266]];
+const PHOTO_FS = `in vec2 vUv;uniform sampler2D uT;uniform vec4 uR;uniform vec3 uM;out vec4 o;void main(){vec3 c=pow(texture(uT,uR.xy+vUv*uR.zw).rgb,vec3(2.2))/uM;float l=dot(c,vec3(.35,.5,.15));o=vec4(mix(vec3(l),c,.65)*.476,clamp(.5+(sqrt(l)-1.)*.75,0.,1.));}`;
 const MAT_FS = `in vec2 vUv;uniform int uL;out vec4 o;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n1(vec2 p,float per){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 a=mod(i,per),b=mod(i+1.,per);return mix(mix(h1(a),h1(vec2(b.x,a.y)),f.x),mix(h1(vec2(a.x,b.y)),h1(b),f.x),f.y);}
@@ -19,15 +25,17 @@ void main(){vec2 u=vUv;vec3 c=vec3(.5);float h=.5;
  else if(uL==6){float b=floor(u.x*10.),f=fract(u.x*10.);float j=smoothstep(.02,.07,min(f,1.-f));float g=n1(vec2(u.x*220.,u.y*7.+b*3.),220.)*.6+n1(vec2(u.x*90.+n1(u*vec2(20.,5.),20.)*3.,u.y*3.),90.)*.4;c=vec3(.54,.49,.43)*(.68+.3*h1(vec2(b,3.))+.42*(g-.4));c*=mix(.3,1.,j);h=j*.8+g*.15;}
  else if(uL==7){float g=fb(u,40.,4),q=fb(u,4.,4);c=vec3(.5)*(.95+.10*(g-.5)+.10*(q-.5));h=g*.5;}
  else if(uL==8){vec2 w=u+vec2(fb(u,4.,2),fb(u+.5,4.,2))*.09;vec3 a=wor(w,9.),b=wor(w.yx+.37,7.);float k=smoothstep(.16,.0,a.y-a.x)+.7*smoothstep(.16,.0,b.y-b.x);c=vec3(clamp(k*.62,0.,1.));h=k*.4;}
- else if(uL==9){vec2 g=u*vec2(6.,12.);g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g)-.5;float d=abs(f.x)+abs(f.y)*.8;h=smoothstep(.75,.25,d);c=vec3(.52,.47,.42)*(.55+.5*h+.35*fb(u*vec2(1.,1.),24.,3));}
+ else if(uL==9){vec2 g=u*vec2(6.,12.);g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g)-.5;float d=abs(f.x)*.9+abs(f.y+.15*cos(f.x*3.1))*1.1;float fi=n1(vec2(u.x*170.,u.y*14.),170.)*.6+fb(u,40.,3)*.4;h=smoothstep(.62,.34,d)*(.55+.45*f.y+.3*fi);c=vec3(.50,.45,.40)*(.34+.50*h+.62*(fi-.25))*mix(.55,1.,smoothstep(.66,.5,d));}
  else if(uL==10){vec2 g=u*vec2(3.,2.),f=fract(g);vec2 e=min(f,1.-f);float j=smoothstep(.0,.012,min(e.x*1.2,e.y*1.8));vec2 q=abs(fract(g*2.)-.5);float hole=smoothstep(.045,.03,length((fract(g*2.)-.5)*vec2(1.,1.5)));float n=fb(u,10.,5);c=vec3(.5)*(.78+.36*n+.08*h1(floor(mod(g,vec2(3.,2.)))));c*=mix(.72,1.,j)*mix(1.,.6,hole);h=j*.6+n*.3-hole*.3;}
  else if(uL==11){vec3 w=wor(u,46.);h=1.-w.x;c=vec3(.5)*(.55+.55*w.z+.25*h);c*=mix(.5,1.,smoothstep(.0,.12,w.y-w.x));}
  else{vec3 w=wor(u,26.),v=wor(u+.31,38.);float a=1.-w.x,b=1.-v.x;h=max(a,b*.8);c=mix(vec3(.30,.44,.20),vec3(.46,.56,.27),w.z)*(.35+.95*h);c*=mix(.35,1.,smoothstep(.0,.2,w.y-w.x));}
  o=vec4(c,h);}`;
-export function materials(gl, size, aniso) {
+export function materials(gl, size, aniso, img) {
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(size) + 1, gl.RGBA8, size, size, LAYERS);
   const p = program(gl, FULL, MAT_FS), fb = gl.createFramebuffer(), vao = gl.createVertexArray(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, size, size); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(vao);
   for (let i = 0; i < LAYERS; i++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, i); p.set({ uL: i }); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  { const q = program(gl, FULL, PHOTO_FS), im = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, im); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); const c = img.width / 4, pad = c * 8 / 528;
+    PHOTO.forEach(([l, ...m], i) => { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, l); q.set({ uT: 0, uM: m, uR: [((i % 4) * c + pad) / img.width, (Math.floor(i / 4) * c + pad) / img.height, (c - 2 * pad) / img.width, (c - 2 * pad) / img.height] }); gl.drawArrays(gl.TRIANGLES, 0, 3); }); gl.deleteTexture(im); gl.deleteProgram(q.p); }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteProgram(p.p); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a) gl.texParameterf(gl.TEXTURE_2D_ARRAY, a.TEXTURE_MAX_ANISOTROPY_EXT, aniso); return t;
 }
@@ -46,20 +54,11 @@ export function roadField(gl, roads, B, width, ring) {
   gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteRenderbuffer(rb); gl.deleteBuffer(b); gl.deleteVertexArray(vao); gl.deleteProgram(p.p); return t;
 }
 
-/* ---------- leaves: one 1024 px sheet ---------- */
-export const LEAF = { frond: [0, 0, 1, .25], leaves: [0, .25, .375, .625], flowers: [.375, .25, .75, .625], tuft: [.75, .25, 1, .5], shrub: [.75, .5, 1, .75], bunch: [0, .625, .375, 1], agave: [.375, .625, .75, 1] };
-export function leafSheet() {
-  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'); let s = 11; const R = () => (s = s * 16807 % 2147483647) / 2147483647, rr = (a, b) => a + (b - a) * R();
-  const leaf = (x, y, a, l, w, col) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * .45, -w, l, 0); g.quadraticCurveTo(l * .45, w, 0, 0); g.fill(); g.restore(); };
-  // date-palm frond: stem along x, many narrow leaflets swept forward
-  for (let i = 0; i < 104; i++) for (const d of [-1, 1]) { const t = .07 + i / 104 * .92, x = t * 1010, l = 120 * Math.sin(Math.min(1, t * 3.4 + .12) * 1.5708) * (1 - Math.max(0, t - .72) * 2.1) * rr(.86, 1.05), a = d * (1.12 - t * .55 + rr(-.07, .07)), k = rr(.72, 1.1); leaf(x, 128, a, l, 4.6, `rgb(${120 * k},${150 * k},${84 * k})`); }
-  g.strokeStyle = 'rgb(176,170,110)'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 128); g.lineTo(985, 128); g.stroke();
-  const cluster = (x0, y0, w, n, lw, ll, cols) => { g.save(); g.beginPath(); g.rect(x0, y0, w, w); g.clip(); for (let i = 0; i < n; i++) { const r = Math.sqrt(R()) * w * .40, a = R() * 6.283, x = x0 + w / 2 + r * Math.cos(a), y = y0 + w / 2 + r * Math.sin(a), k = .55 + .6 * i / n, c = cols[Math.floor(R() * cols.length)]; leaf(x, y, rr(0, 6.283), ll * rr(.7, 1.2), lw * rr(.7, 1.2), `rgb(${c[0] * k},${c[1] * k},${c[2] * k})`); } g.restore(); };
-  cluster(0, 256, 384, 420, 9, 40, [[118, 152, 80], [98, 136, 66], [140, 166, 92]]); cluster(384, 256, 384, 330, 9, 36, [[104, 138, 70], [92, 126, 62]]);
-  for (let i = 0; i < 210; i++) { const r = Math.sqrt(R()) * 150, a = R() * 6.283, x = 576 + r * Math.cos(a), y = 448 + r * Math.sin(a), k = rr(.75, 1.1), col = `rgb(${236 * k},${88 * k},${150 * k})`; for (let j = 0; j < 3; j++) leaf(x, y, j * 2.09 + a, 17, 9, col); }
-  for (let i = 0; i < 74; i++) { const x = 896 + rr(-52, 52), h = rr(110, 236), b = (x - 896) * rr(.5, 1.5) + rr(-20, 20), k = rr(.65, 1.1); g.fillStyle = `rgb(${128 * k},${156 * k},${76 * k})`; g.beginPath(); g.moveTo(x - 3, 510); g.quadraticCurveTo(x + b * .2, 510 - h * .6, x + b, 510 - h); g.quadraticCurveTo(x + b * .3 + 4, 510 - h * .55, x + 4, 510); g.fill(); }
-  cluster(768, 512, 256, 260, 6, 30, [[124, 146, 90], [106, 134, 74], [150, 160, 104]]);
-  cluster(0, 640, 384, 560, 6, 26, [[96, 130, 62], [84, 118, 54], [122, 148, 76]]);
-  for (let i = 0; i < 34; i++) { const a = -Math.PI * (.06 + .88 * R()), l = rr(130, 190), k = rr(.7, 1.05); leaf(576, 980, a, l, 15, `rgb(${120 * k},${148 * k},${112 * k})`); }
-  return c;
+/* ---------- plant cut-outs on one sheet ---------- */
+export const LEAF = { frond: [0, 0, 1, .25], olive: [0, .25, .375, .625], boug: [.375, .25, .75, .625], ghaf: [.75, .25, 1, .75], frangi: [0, .625, .375, 1], grass: [.375, .625, .75, 1], shrub: [.75, .75, 1, 1] };
+/* a sheet of equal cells becomes an array texture */
+export function cells(gl, img, nx, ny, mips) {
+  const w = img.width / nx, h = img.height / ny, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { alpha: false }), t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, mips ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, gl.RGBA8, w, h, nx * ny);
+  for (let i = 0; i < nx * ny; i++) { g.drawImage(img, -(i % nx) * w, -Math.floor(i / nx) * h); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); }
+  if (mips) gl.generateMipmap(gl.TEXTURE_2D_ARRAY); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v); return t;
 }
