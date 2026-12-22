@@ -97,7 +97,7 @@ const stage = p => ({ 'Infrastructure in progress': 1, 'Vacant & serviced': 2, '
 const spec = p => [
   ['Use', t(p.use), 1], ['Plot size', `${iso(area(p))}`], [S.units === 'm2' ? 'In sq ft' : 'In m²', iso(S.units === 'm2' ? num(p.area_sqft) + ' ' + t('sq ft') : num(p.area_m2) + ' m²')], ['Frontage × depth', iso(`${p.frontage_m} × ${p.depth_m} m`)],
   ['Corner plot', t(p.corner ? 'Yes' : 'No'), 1], ['Permitted height', iso(p.height)], ['Maximum GFA', iso(C.gfa(p))], ['Condition', t(p.condition), 1],
-  ['Facing', t(p.facing), 1], ['View', t(p.view), 1], ['To the beach', `${iso(num(p.beach_m) + ' m')}${S.lang === 'ar' ? '،' : ','} ${t('{n} min', { n: walk(p.beach_m) })}`], ['To the clubhouse', `${iso(num(p.clubhouse_m) + ' m')}${S.lang === 'ar' ? '،' : ','} ${t('{n} min', { n: walk(p.clubhouse_m) })}`],
+  ['Facing', t(p.facing), 1], ['View', t(p.view), 1], ['To the beach', `${iso(num(p.beach_m) + ' m')}, ${t('{n} min', { n: walk(p.beach_m) })}`], ['To the clubhouse', `${iso(num(p.clubhouse_m) + ' m')}, ${t('{n} min', { n: walk(p.clubhouse_m) })}`],
   ['Payment plan', iso(C.planText(p))], ['Handover', iso(t(p.handover))], ['Title', t(p.title), 1], ['Registration', t(p.registration), 1], ['Last updated', iso(C.isoDate(p.last_updated))]
 ];
 const dl = (p, cls = 'spec') => `<dl class="${cls}">${spec(p).map(([k, v, x]) => `<div><dt>${t(k)}</dt><dd class="${x ? 'tx' : ''}">${v}</dd></div>`).join('')}</dl>`;

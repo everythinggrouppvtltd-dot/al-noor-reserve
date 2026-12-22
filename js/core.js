@@ -1,11 +1,10 @@
 /* State, data access, filters, URLs, formatting. Everything on the page reads from here. */
-import { AR } from './ar.js';
 
 export const S = {           // live state
   cfg: null, site: null, meta: null, plots: [], byId: new Map(),
   view: 'story', pane: 'map', dim: '3d', light: 'dusk',
   filters: {}, sel: null, compare: [], shortlist: [],
-  cur: 'AED', units: 'sqft', lang: 'en'
+  cur: 'AED', units: 'sqft'
 };
 const subs = new Set();
 export const on = fn => subs.add(fn);
@@ -22,12 +21,11 @@ export const store = {
 
 /* ---------- text ---------- */
 export const t = (s, v) => {
-  let o = S.lang === 'ar' ? (AR[s] ?? s) : s;
-  if (S.lang === 'ar' && !(s in AR)) (globalThis.__untranslated ||= new Set()).add(s); // shows up in the console of a translator, never on the page
+  let o = s;
   if (v) for (const k in v) o = o.replaceAll(`{${k}}`, v[k]);
   return o;
 };
-export const L = (o, k = 'name') => S.lang === 'ar' && o[k + '_ar'] ? o[k + '_ar'] : o[k];
+export const L = (o, k = 'name') => o[k];
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const iso = s => `<bdi>${esc(s)}</bdi>`;
 export const district = code => S.cfg.districts[code] || { name: code };
@@ -52,7 +50,7 @@ export const perArea = p => `${S.cur} ${num(rateOf(p) * S.cfg.rates[S.cur])}`;
 export const perUnit = () => `/ ${unit()}`;
 export const walk = m => Math.max(1, Math.round(m / 80));
 export const planText = p => { const q = p.payment_plan; return `${q.booking} / ${q.construction} / ${q.handover}`; };
-export const isoDate = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString(S.lang === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+export const isoDate = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
 
 /* ---------- filters: one function decides what matches, everywhere ---------- */
 export const LISTS = ['district', 'use', 'status', 'view', 'condition'];
@@ -109,7 +107,6 @@ export function writeUrl(push = false) {
 }
 export function shareUrl(h) {
   const q = new URLSearchParams();
-  if (S.lang !== S.cfg.language) q.set('lang', S.lang);
   if (S.cur !== S.cfg.currency) q.set('cur', S.cur);
   if (S.units !== S.cfg.units) q.set('units', S.units);
   const s = q.toString();
@@ -153,7 +150,7 @@ export function schedule(p, plan, cur = S.cur) {
   if (plan.handover) rows.push({ label: 'Handover', date: end, pct: plan.handover, amount: h });
   return { total, rows };
 }
-export const monthYear = d => d.toLocaleDateString(S.lang === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB', { month: 'short', year: 'numeric' });
+export const monthYear = d => d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
 
 /* ---------- geometry shared by the 2D plan, the 3D world and the sheets ---------- */
 export function local(p, x, y) { const a = p.geo.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [p.geo.x + x * c - y * s, p.geo.y + x * s + y * c]; }

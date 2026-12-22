@@ -65,8 +65,8 @@ export class Plan2D {
     this.atHome = false; this.v.w *= q; this.v.h *= q; this.v.x = mx - px * q - this.v.w / 2; this.v.y = my - py * q - this.v.h / 2; this.apply();
   }
   homeView() { // fit the whole site into the part of the screen the filter panel leaves free
-    const r = this.svg.getBoundingClientRect(), side = innerWidth > 820 ? 324 : 0, bar = innerWidth > 820 ? 60 : 0, k = Math.max(HOME.w / (r.width - side), HOME.h / (r.height - bar)) * (side ? 1 : .8), rtl = document.documentElement.dir === 'rtl', w = r.width * k, h = r.height * k;
-    return { x: HOME.x + HOME.w / 2 - w / 2 - (rtl ? -1 : 1) * side * k / 2, y: HOME.y + HOME.h / 2 - h / 2 - bar * k / 2, w, h };
+    const r = this.svg.getBoundingClientRect(), side = innerWidth > 820 ? 324 : 0, bar = innerWidth > 820 ? 60 : 0, k = Math.max(HOME.w / (r.width - side), HOME.h / (r.height - bar)) * (side ? 1 : .8), w = r.width * k, h = r.height * k;
+    return { x: HOME.x + HOME.w / 2 - w / 2 - side * k / 2, y: HOME.y + HOME.h / 2 - h / 2 - bar * k / 2, w, h };
   }
   home() { this.fly(this.homeView()); this.atHome = true; }
   focus(p, inset) { // keep the plot clear of the open panel

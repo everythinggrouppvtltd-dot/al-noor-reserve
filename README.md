@@ -52,7 +52,7 @@ Link previews work best with a full address. In `index.html`, change `assets/og.
 | `#filter/ids=LV-001,PG-003` | hand-picked plots |
 | `#compare/LV-001,PG-003` | a comparison |
 
-`?lang=ar`, `?cur=INR` and `?units=m2` go before the `#`. "Copy link" adds them for you.
+`?cur=INR` and `?units=m2` go before the `#`. "Copy link" adds them for you.
 
 ## How the 3D world is made
 
@@ -77,12 +77,9 @@ js/ui.js            filters, list, plot panel, dialogs, printable sheets
 js/app.js           loading, views, map gestures, story camera, ?edit
 js/plan2d.js        2D plan          js/draw.js   small drawings
 js/world.js         3D renderer      js/build.js  3D geometry
-js/ar.js            Arabic text
 data/               config.json, plots.json, statuses.csv
 scripts/            make-plots, import-csv, render-images, check
 assets/             fonts (open licences alongside), pictures
 ```
 
-`scripts/render-images.js` remakes the pictures and `scripts/check.js` runs 70 checks. Both need Playwright.
-
-Arabic uses the visitor's own Arabic font when there is one, with DejaVu Sans as the built-in fallback. Have a native speaker read `js/ar.js` before using it with clients.
+`scripts/render-images.js` remakes the pictures and `scripts/check.js` runs the end-to-end checks. Both need Playwright.

@@ -14,17 +14,15 @@ async function load() {
   const [cfg, data] = await Promise.all([get('data/config.json'), get('data/plots.json')]);
   S.cfg = cfg; S.site = data.site; S.meta = data.meta; S.plots = data.plots.filter(p => cfg.districts[p.district]); S.byId = new Map(S.plots.map(p => [p.id, p]));
   const pick = (k, ok, d) => { const v = q.get(k) || store.get(k, null); return ok.includes(v) ? v : d; };
-  S.lang = pick('lang', ['en', 'ar'], cfg.language); S.cur = pick('cur', Object.keys(cfg.rates), cfg.currency); S.units = pick('units', ['sqft', 'm2'], cfg.units);
+  S.cur = pick('cur', Object.keys(cfg.rates), cfg.currency); S.units = pick('units', ['sqft', 'm2'], cfg.units);
   S.shortlist = store.get('shortlist', []).filter(id => S.byId.has(id)); document.documentElement.style.setProperty('--gold', cfg.brand.accent);
 }
 
 /* ---------- static text ---------- */
 function staticText() {
-  const h = document.documentElement; h.lang = S.lang; h.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
   for (const n of $$('[data-t]')) { n._en ??= n.textContent.trim(); n.textContent = t(n._en); }
   for (const n of $$('[data-aria]')) { n._al ??= n.getAttribute('aria-label'); n.setAttribute('aria-label', t(n._al)); }
-  $$('[data-brand]').forEach(n => n.textContent = S.lang === 'ar' ? L(S.cfg.project) : S.cfg.project.logo || S.cfg.project.name); $$('[data-disclaimer]').forEach(n => n.textContent = L(S.cfg, 'disclaimer'));
-  $('#lang').textContent = S.lang === 'ar' ? 'EN' : 'ع'; $('#lang').lang = S.lang === 'ar' ? 'en' : 'ar'; $('#lang').setAttribute('aria-label', S.lang === 'ar' ? 'English' : 'العربية');
+  $$('[data-brand]').forEach(n => n.textContent = S.cfg.project.logo || S.cfg.project.name); $$('[data-disclaimer]').forEach(n => n.textContent = L(S.cfg, 'disclaimer'));
   $('#cur').value = S.cur; $('#units').value = S.units; $('#units').options[0].textContent = t('sq ft');
   document.title = `${L(S.cfg.project)} | ${t('Interactive masterplan (demo project)')}`;
   const w = $('#footWa'); w.textContent = `WhatsApp \u2066${S.cfg.contact.whatsapp}\u2069`; w.href = C.waLink(t('Hello, I would like to know more about {about}.', { about: L(S.cfg.project) })); $('#footMail').textContent = S.cfg.contact.email; $('#footMail').href = `mailto:${S.cfg.contact.email}`;
@@ -63,8 +61,8 @@ function sync() { // everything that depends on state but not on the plot data
   for (const [id, v] of [['pane', S.pane], ['dim', S.dim], ['light', S.light]]) $$(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
   $('#legend').hidden = $('#zoom').hidden = S.pane === 'list'; compareBar();
   if (world) {
-    const phone = isPhone(), f = phone || !plan ? 0 : 312 / innerWidth, g = S.sel && !phone ? 450 / innerWidth : 0; const sgn = S.lang === 'ar' ? -1 : 1;
-    world.shiftTo = plan ? [(f - g) * sgn, phone && S.sel ? .52 : 0] : [0, 0]; world.mixTo = plan ? 1 : .3; world.refresh(); running();
+    const phone = isPhone(), f = phone || !plan ? 0 : 312 / innerWidth, g = S.sel && !phone ? 450 / innerWidth : 0;
+    world.shiftTo = plan ? [f - g, phone && S.sel ? .52 : 0] : [0, 0]; world.mixTo = plan ? 1 : .3; world.refresh(); running();
   }
   plan2d?.update();
 }
@@ -75,7 +73,7 @@ function select(id, { push = true, focus = true } = {}) {
   if (id && !S.sel) lastFocus = document.activeElement; const was = S.sel; S.sel = id; if (id && S.view !== 'plan') setView('plan', { push: false });
   if (id && S.pane === 'list' && isPhone()) S.pane = 'map';
   UI.renderPanel(focus && !!id); sync(); const p = S.byId.get(id); world?.setGhost(p || null);
-  if (p) { stopTour(); world?.fly(world.plotCam(p), 1900); const r = innerWidth; plan2d.focus(p, isPhone() ? { y: innerHeight * .45 } : { x: (S.lang === 'ar' ? -1 : 1) * (450 - 312) }); }
+  if (p) { stopTour(); world?.fly(world.plotCam(p), 1900); const r = innerWidth; plan2d.focus(p, isPhone() ? { y: innerHeight * .45 } : { x: 450 - 312 }); }
   else if (was && focus) { const b = S.pane === 'list' && $(`#list [data-act=open][data-id="${was}"]`); (b || (lastFocus?.isConnected && lastFocus !== body ? lastFocus : $('#maphit').offsetParent ? $('#maphit') : null))?.focus({ preventScroll: true }); }
   if (push) C.writeUrl(true);
 }
@@ -120,7 +118,6 @@ $('.skip').onclick = e => { e.preventDefault(); S.pane = 'list'; setView('plan')
 $('#pane').onclick = e => { const v = e.target.dataset.v; if (v) { S.pane = v; setView('plan'); } };
 $('#dim').onclick = e => { const v = e.target.dataset.v; if (!v) return; if (v === '3d' && !world) return UI.toast(t('3D is not available on this device, so you are seeing the 2D plan.')); S.dim = v; sync(); if (S.sel) select(S.sel, { push: false, focus: false }); };
 $('#light').onclick = e => { const v = e.target.dataset.v; if (v) { S.light = planLight = v; world?.setLight(v); sync(); } };
-$('#lang').onclick = () => { S.lang = S.lang === 'ar' ? 'en' : 'ar'; store.set('lang', S.lang); relabel(); };
 $('#cur').onchange = e => { S.cur = e.target.value; store.set('cur', S.cur); relabel(); };
 $('#units').onchange = e => { S.units = e.target.value; store.set('units', S.units); relabel(); };
 $('#walkPlot').onchange = walks;
@@ -132,7 +129,7 @@ let hovered = null;
 function hover(id, e) {
   const tip = $('#tip'); if (id !== hovered) { hovered = id; if (world) { world.hov = id; world.refresh(); } plan2d.update(id); $('#maphit').classList.toggle('hot', !!id); }
   if (!id || !e || e.pointerType === 'touch') { tip.hidden = true; return; }
-  const p = S.byId.get(id); if (tip.dataset.k !== id + S.cur + S.units + S.lang) { tip.dataset.k = id + S.cur + S.units + S.lang; tip.innerHTML = `<strong><bdi>${id}</bdi></strong><span class="s">${UI.statusTag(p.status)}</span><span>${iso(area(p))}</span><span class="num">${iso(money(p.price_aed))}</span>`; }
+  const p = S.byId.get(id); if (tip.dataset.k !== id + S.cur + S.units) { tip.dataset.k = id + S.cur + S.units; tip.innerHTML = `<strong><bdi>${id}</bdi></strong><span class="s">${UI.statusTag(p.status)}</span><span>${iso(area(p))}</span><span class="num">${iso(money(p.price_aed))}</span>`; }
   tip.hidden = false; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.transform = `translate(${Math.min(innerWidth - w - 8, e.clientX + 16)}px,${Math.max(8, Math.min(innerHeight - h - 8, e.clientY - h - 12))}px)`;
 }
 function gestures(el) {
@@ -180,7 +177,7 @@ function storyCam() {
   if (!reduced() && k > .82 && i < secs.length - 1) { const n = CAMS[secs[i + 1].dataset.cam][0], u = (k - .82) / .18, w = u * u * (3 - 2 * u) * .5; f = blend(f, n, w); } if (!reduced() && k < .18 && i > 0) { const n = CAMS[secs[i - 1].dataset.cam][1], u = 1 - k / .18, w = u * u * (3 - 2 * u) * .5; f = blend(f, n, w); }
   world.follow = f; const li = { connect: 'dusk', invest: 'night', amenities: 'dusk' }[s.dataset.cam] || 'dusk'; if (S.light !== li) { S.light = li; world.setLight(li); }
   world.mixTo = s.dataset.cam === 'districts' ? 1 : .3;
-  world.shiftTo = isPhone() ? [0, i ? .3 : .3] : [i && !s.classList.contains('end') ? .26 : s.classList.contains('end') ? -.3 : 0, 0].map((v, j) => j ? v : v * (S.lang === 'ar' ? -1 : 1));
+  world.shiftTo = isPhone() ? [0, i ? .3 : .3] : [i && !s.classList.contains('end') ? .26 : s.classList.contains('end') ? -.3 : 0, 0];
 }
 const blend = (a, b, w) => ({ t: a.t.map((v, i) => v + (b.t[i] - v) * w), d: a.d + (b.d - a.d) * w, yaw: a.yaw + (b.yaw - a.yaw) * w, p: a.p + (b.p - a.p) * w });
 addEventListener('scroll', () => { if (S.view !== 'story') return; body.classList.toggle('scrolled', scrollY > innerHeight * .9); storyCam(); running(); }, { passive: true });
@@ -209,7 +206,7 @@ let ac = null; $('#sound').onclick = () => { // soft surf, made from filtered no
 function editMode() {
   const f = document.createElement('form'); f.id = 'edit'; f.innerHTML = `<label class="field"><span>${t('Project name')}</span><input name="name" value="${esc(S.cfg.project.name)}"></label><label class="field"><span>${t('Colour')}</span><input name="col" type="color" value="${S.cfg.brand.accent}"></label><label class="field"><span>${t('Currency')}</span><select name="cur">${Object.keys(S.cfg.rates).map(c => `<option ${c === S.cur ? 'selected' : ''}>${c}</option>`).join('')}</select></label><button type="button" class="btn" id="savecfg">${t('Download config.json')}</button><button type="button" class="x" aria-label="${t('Close')}">×</button>`; body.append(f);
   f.addEventListener('submit', e => e.preventDefault());
-  f.addEventListener('input', e => { const { name, col, cur } = f.elements, old = S.cfg.project.name, nw = name.value.trim() || old; if (e.target === name && nw !== old) { for (const k of ['disclaimer']) S.cfg[k] = S.cfg[k].replaceAll(old, nw); S.cfg.disclaimer_ar = S.cfg.disclaimer_ar.replaceAll(S.cfg.project.name_ar, nw); Object.assign(S.cfg.project, { name: nw, logo: nw, name_ar: nw }); } if (e.target === col) { S.cfg.brand.accent = col.value; document.documentElement.style.setProperty('--gold', col.value); if (S.sel) world?.setGhost(S.byId.get(S.sel)); } if (e.target === cur) { S.cur = S.cfg.currency = cur.value; } relabel(); });
+  f.addEventListener('input', e => { const { name, col, cur } = f.elements, old = S.cfg.project.name, nw = name.value.trim() || old; if (e.target === name && nw !== old) { for (const k of ['disclaimer']) S.cfg[k] = S.cfg[k].replaceAll(old, nw); Object.assign(S.cfg.project, { name: nw, logo: nw }); } if (e.target === col) { S.cfg.brand.accent = col.value; document.documentElement.style.setProperty('--gold', col.value); if (S.sel) world?.setGhost(S.byId.get(S.sel)); } if (e.target === cur) { S.cur = S.cfg.currency = cur.value; } relabel(); });
   $('#savecfg').onclick = () => UI.save('config.json', JSON.stringify(S.cfg, null, 2), 'application/json'); $('.x', f).onclick = () => f.remove();
 }
 
@@ -225,7 +222,7 @@ const to2d = () => { S.dim = '2d'; document.documentElement.classList.remove('gl
   try { await load(); } catch (e) { console.error(e); $('#loader span').textContent = location.protocol === 'file:' ? 'Open this site through a web server, not as a file. The README shows how.' : 'The plot data did not load. Refresh the page to try again.'; return; }
   staticText(); storyText(); UI.bindFilters(); UI.renderFilters(); S.dim = '2d'; plan2d = new Plan2D($('#svgplan'), { hover, pick: id => select(id) }); gestures($('#maphit')); pins(); measure();
   if (/^#(plan|filter|list|plot|compare|shortlist)/.test(location.hash)) { route(); body.classList.remove('booting'); } else setView('story', { push: false }); // deep links skip the arrival: the 2D plan is usable at once
-  window.__interactive = performance.now(); $('#lang').disabled = false;
+  window.__interactive = performance.now();
   try { await start3d(); } catch (e) { console.warn('3D is off:', e.message); world = null; }
   if (world) {
     S.dim = '3d'; if (S.view === 'plan') { sync(); world.cam = { ...world.home() }; world.shift = [...world.shiftTo]; world.mix = 1; if (S.sel) { world.setGhost(S.byId.get(S.sel)); world.cam = world.plotCam(S.byId.get(S.sel)); if (!$('#pviews')) UI.renderPanel(); } } else { storyCam(); world.cam = world.norm({ ...world.follow, fov: 36 }); if (!reduced()) { world.cam.d *= 1.35; world.cam.p += .1; } }
