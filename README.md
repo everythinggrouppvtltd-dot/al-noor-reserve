@@ -63,11 +63,12 @@ Link previews work best with a full address. In `index.html`, change `assets/og.
 
 ## How the 3D world is made
 
-There are no 3D model files. When the page opens it reads `plots.json` and builds every home, tree and street in code. Surfaces, plants, skies and the rooms behind the windows use generated pictures kept in `assets/tex/` (about 1 MB; phones load the `-s` files, about 270 KB):
+There are no 3D model files. When the page opens it reads `plots.json` and builds every home, tree and street in code. Surfaces, plants, skies and the rooms behind the windows use generated pictures kept in `assets/tex/` (about 2 MB; phones load the `-s` files, about 620 KB):
 
 - `js/build.js`: terrain, ground surfaces, planting, landmarks, the town across the highway, the invented skyline, and the routes for people, cars and boats
 - `js/buildings.js`: 6 villa, 4 townhouse and 3 marina designs, building sites and nearly finished homes. Every building stays inside its plot's footprint and storeys
 - `js/models.js`: palms, trees, shrubs, cars, yachts, people and furniture
+- `js/vehicles.js`: vehicle outlines measured from the four-view pictures
 - `js/textures.js`: loads the picture sheets and makes the remaining surfaces
 - `js/shaders.js`, `js/world.js`, `js/gl.js`: a small WebGL2 renderer written for this project. **Three.js, GSAP and Lenis are not used**, so there is no `js/vendor/` folder
 
